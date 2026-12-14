@@ -53,7 +53,10 @@ def main(args):
             frac_masks=args.frac_masks, mask_prec=args.mask_prec, mask_peaks=args.mask_peaks,
             mask_intens_strategy=args.mask_intens_strategy, ret_order_pairs=args.ret_order_loss_w != 0,
             acc_est_weight=args.acc_est_weight, lsh_weight=args.lsh_weight, mask_val=args.mask_val,
-            bert801010_masking=args.bert801010_masking
+            bert801010_masking=args.bert801010_masking,
+            # RARITY MASKING CHANGE (our code)
+            rarity_table_pth=args.rarity_table_pth, rarity_alpha=args.rarity_alpha,
+            rarity_max_weight=args.rarity_max_weight
         )
 
         # with h5py.File(args.dataset_pth, 'r') as f:
