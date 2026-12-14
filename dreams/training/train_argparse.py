@@ -58,7 +58,15 @@ def parse_args():
     parser.add_argument('--mask_val', type=float, default=-1)
     parser.add_argument('--mask_prec', action='store_true')
     parser.add_argument('--mask_peaks', action='store_true')
-    parser.add_argument('--mask_intens_strategy', type=str, default='intens_cutoff')
+    parser.add_argument('--mask_intens_strategy', type=str, default='intens_cutoff',
+                        help="'intens_p' (original DreaMS), 'intens_cutoff', 'uniform', or 'rarity' (our change).")
+    # >>> RARITY MASKING CHANGE (our code): these three are only used with --mask_intens_strategy rarity
+    parser.add_argument('--rarity_table_pth', type=Path, default=None,
+                        help='.npz of m/z bin counts made by dreams/training/build_rarity_table.py')
+    parser.add_argument('--rarity_alpha', type=float, default=0.5,
+                        help='Strength of rarity weighting: 0 = off (same as intens_p), 1 = inverse frequency.')
+    parser.add_argument('--rarity_max_weight', type=float, default=10.0, help='Cap on the weight of a single m/z bin.')
+    # <<< END RARITY MASKING CHANGE
     parser.add_argument('--ret_order_loss_w', type=float, default=0.0)
     parser.add_argument('--focal_loss_gamma', default=0.0, type=float, help='Gamma term for m/z masking focal loss or '
                         'classification fine-tuning tasks loss. With gamma equal to zero the loss is equivalent to '

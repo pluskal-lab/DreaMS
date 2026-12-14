@@ -1,5 +1,7 @@
 <h1 align="center">DreaMS (Deep Representations Empowering the Annotation of Mass Spectra)</h1>
 
+> **CS166 course project fork (branch `rarity-masking`).** This is a fork of [pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS) (base commit `dbec3a0`) with ONE added masking strategy, rarity-weighted masking, plus tests. Nothing has been trained. Start with [`RARITY_MASKING_CHANGES.md`](RARITY_MASKING_CHANGES.md) for what changed and why. All edits are tagged `RARITY MASKING CHANGE` in the code. The rest of this README is the original upstream README.
+
 <!-- [![Zenodo badge](https://zenodo.org/badge/DOI/10.5281/zenodo.13208732.svg)](https://doi.org/10.5281/zenodo.13208732) -->
 <!-- [![Python package](https://github.com/anton-bushuiev/PPIRef/actions/workflows/python-package.yml/badge.svg)](https://github.com/anton-bushuiev/PPIRef/actions/workflows/python-package.yml) -->
 
