@@ -27,6 +27,7 @@ class DreaMS(pl.LightningModule):
 
         super(DreaMS, self).__init__()
         self.save_hyperparameters()
+        self.error_masking = None
 
         # TODO: move namespace args to constructor args?
         self.spec_preproc = spec_preproc
@@ -184,7 +185,7 @@ class DreaMS(pl.LightningModule):
 
         return spec
 
-    def spec_ssl_step(self, spec_mask, spec_real, mask, charge):
+    def spec_ssl_step(self, spec_mask, spec_real, mask, charge, error_bins=None):
 
         if self.train_objective.startswith('mask'):
 
@@ -204,6 +205,11 @@ class DreaMS(pl.LightningModule):
 
                 # Compute loss
                 loss, p_mz = self.mz_masking_loss(pred_mz, real_mz)
+
+                # Method C attributes exact-class misses to unshifted bins for future masks.
+                if error_bins is not None:
+                    wrong = pred_mz.detach().argmax(-1) != real_mz.argmax(-1)
+                    self.error_masking.observe(error_bins[mask].cpu().numpy(), wrong.cpu().numpy())
 
                 # Prediction of intensity hot classes
                 if self.train_objective == 'mask_peak_hot':
@@ -247,6 +253,7 @@ class DreaMS(pl.LightningModule):
         return loss, pred_embs, pred_mz, real_mz
 
     def step(self, data, batch_idx, log_prefix):
+        track_errors = log_prefix == 'Train' and self.error_masking is not None
 
         # Retention order prediction from two spectra along with masking objectives
         if self.ret_order_loss_w:
@@ -254,7 +261,8 @@ class DreaMS(pl.LightningModule):
             # Masking SSL for 1st spectrum
             loss1, embs1, pred_mz1, real_mz1 = self.spec_ssl_step(
                 data['spec_mask_1'], data['spec_real_1'], data['mask_1'],
-                data['charge_1'] if 'charge_1' in data.keys() else None
+                data['charge_1'] if 'charge_1' in data.keys() else None,
+                error_bins=data['error_mz_bin_1'] if track_errors else None
             )
             if 'spec_weight_1' in data.keys():
                 loss1 = self.__weight_loss(loss1, data['spec_weight_1'], peak_mask=data['mask_1'])
@@ -270,7 +278,8 @@ class DreaMS(pl.LightningModule):
             # Masking SSL for 2nd spectrum
             loss2, embs2, pred_mz2, real_mz2 = self.spec_ssl_step(
                 data['spec_mask_2'], data['spec_real_2'], data['mask_2'],
-                data['charge_2'] if 'charge_2' in data.keys() else None
+                data['charge_2'] if 'charge_2' in data.keys() else None,
+                error_bins=data['error_mz_bin_2'] if track_errors else None
             )
             if 'spec_weight_2' in data.keys():
                 loss2 = self.__weight_loss(loss1, data['spec_weight_2'], peak_mask=data['mask_2'])
@@ -300,7 +309,8 @@ class DreaMS(pl.LightningModule):
         else:
             loss, embs, pred_mz, real_mz = self.spec_ssl_step(
                 data['spec_mask'], data['spec_real'], data['mask'],
-                data['charge'] if 'charge' in data.keys() else None
+                data['charge'] if 'charge' in data.keys() else None,
+                error_bins=data['error_mz_bin'] if track_errors else None
             )
             if 'spec_weight' in data.keys():
                 loss = self.__weight_loss(loss, data['spec_weight'], peak_mask=data['mask'])
@@ -330,7 +340,21 @@ class DreaMS(pl.LightningModule):
         return loss, embs
 
     def training_step(self, data, batch_idx):
-        return self.step(data, batch_idx, 'Train')[0]
+        loss, _ = self.step(data, batch_idx, 'Train')
+        if self.error_masking is not None:
+            # The trainer uses one optimizer update per batch. Refresh before checkpoint callbacks run.
+            self.error_masking.finish_step(self.global_step + 1)
+        return loss
+
+    def on_save_checkpoint(self, checkpoint):
+        if self.error_masking is not None:
+            checkpoint['error_masking'] = self.error_masking.state_dict()
+
+    def on_load_checkpoint(self, checkpoint):
+        if self.error_masking is not None:
+            if 'error_masking' not in checkpoint:
+                raise ValueError('Checkpoint has no error masking state for resume.')
+            self.error_masking.load_state_dict(checkpoint['error_masking'])
 
     def validation_step(self, data, batch_idx):
         return self.step(data, batch_idx, 'Val')[0]

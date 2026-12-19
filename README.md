@@ -1,6 +1,8 @@
 <h1 align="center">DreaMS (Deep Representations Empowering the Annotation of Mass Spectra)</h1>
 
-> **CS166 course project fork (branch `rarity-masking`).** This is a fork of [pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS) (base commit `dbec3a0`) with ONE added masking strategy, rarity-weighted masking, plus tests. Nothing has been trained. Start with [`RARITY_MASKING_CHANGES.md`](RARITY_MASKING_CHANGES.md) for what changed and why. All edits are tagged `RARITY MASKING CHANGE` in the code. The rest of this README is the original upstream README.
+> **CS166 Method C · Adaptive masking** (`rarity-masking` branch). This project extends [pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS) from commit `dbec3a0`. We compared five masking policies from scratch at 50,000 steps, extended two to 200,000 steps, and ran a separate 1,000-step continuation comparison from the published SSL checkpoint.
+>
+> Start with [what changed and why](RARITY_MASKING_CHANGES.md), the [methods and results](experiments/adaptive_masking/README.md), and the [reproduction and handoff guide](cluster_continued/README.md). The upstream README follows.
 
 <!-- [![Zenodo badge](https://zenodo.org/badge/DOI/10.5281/zenodo.13208732.svg)](https://doi.org/10.5281/zenodo.13208732) -->
 <!-- [![Python package](https://github.com/anton-bushuiev/PPIRef/actions/workflows/python-package.yml/badge.svg)](https://github.com/anton-bushuiev/PPIRef/actions/workflows/python-package.yml) -->

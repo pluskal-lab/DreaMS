@@ -1,118 +1,56 @@
-# Rarity-weighted masking: what we changed in DreaMS, and why
+# Method C · Adaptive masking in DreaMS
 
-This file describes ONE change to the DreaMS pre-training code. Everything we touched is marked in the code with
-`>>> RARITY MASKING CHANGE (our code)` ... `<<< END RARITY MASKING CHANGE` comments, so you can search for
-`RARITY MASKING CHANGE` to see every edit.
+This branch extends [upstream DreaMS](https://github.com/pluskal-lab/DreaMS/tree/dbec3a0). We ask whether changing which fragment peaks DreaMS masks helps it reconstruct underrepresented m/z bins and learn embeddings that better reflect molecular similarity.
 
-Upstream code: https://github.com/pluskal-lab/DreaMS, commit `dbec3a0` (the base of this branch).
-Nothing here has been trained. This is a code change plus tests only.
+**Start with the [methods and results](experiments/adaptive_masking/README.md), [research handoff](experiments/adaptive_masking/HANDOFF.md), or [Slurm reproduction guide](cluster_continued/README.md).**
 
-## 1. Background in plain words
+## What changed and why
 
-DreaMS learns from unlabeled mass spectra with a "fill in the blank" game:
-1. take a spectrum (a list of fragment peaks, each with an m/z and an intensity),
-2. hide the m/z of about 30% of the peaks (this is "masking"),
-3. ask the model to predict the hidden m/z values from the remaining peaks.
+DreaMS masks roughly 30% of eligible fragments and predicts their hidden m/z classes. For the matched experiments we held the peak eligibility, mask count, objective, model, and training budget fixed while changing the training sampler.
 
-The question this change asks: **which peaks should we hide?**
-
-The published DreaMS picks peaks to hide with probability proportional to their intensity
-(`--mask_intens_strategy intens_p`), so strong peaks get hidden more often than weak ones.
-
-## 2. What we changed
-
-We added a new option, `--mask_intens_strategy rarity`. With it, the chance of hiding a peak is
-
-    probability  is proportional to  intensity  x  rarity weight of the peak's m/z bin
-
-* **m/z bin**: m/z is cut into 1 Da bins (m/z 123.4 is in bin 123).
-* **Rarity weight**: we count how many peaks fall into each bin across training spectra. Bins with few peaks get a bigger
-  weight. Formula (see `counts_to_weights` in `dreams/utils/rarity_masking.py`):
-  `weight = (1 / (count + 1)) ** alpha`, divided by the median weight, then capped at `max_weight`.
-* `alpha` (default 0.5) sets how strong this is. **`alpha = 0` gives weight 1 everywhere, which is exactly the original
-  DreaMS sampler.** This is how we check we did not break anything, and it lets us say the only difference to the baseline is rarity.
-* `max_weight` (default 10) stops very rare bins from dominating, because very rare peaks are often just noise.
-
-What stays the same: the number of masked peaks per spectrum (30% of eligible peaks), which peaks are eligible (no padding,
-no precursor), the focal loss, the model, the m/z shift augmentation. Only the sampling probabilities change.
-
-### Why "intensity x rarity" and not "rarity only"?
-With rarity only, we would change two things at once (we would also stop preferring strong peaks) and could not tell which
-one caused a difference. The DreaMS authors already tested uniform sampling among peaks with intensity above 0.1
-(Extended Data Fig. 3d) and it was not better. Multiplying keeps the original behavior as the special case `alpha = 0`.
-This is our choice, not something taken from a paper.
-
-### Low intensity and rare m/z are different things
-A weak peak can sit in a very common m/z bin, and a strong peak can sit in a rare one. Rarity looks only at the m/z bin.
-
-## 3. Files changed (line numbers are for this branch)
-
-| File | What | Why |
+| Training condition | Sampling weight | Comparison it supports |
 |---|---|---|
-| `dreams/utils/rarity_masking.py` (new) | 3 small numpy functions: count bins, counts to weights, weights to sampling probabilities | The whole idea lives here, readable without installing anything |
-| `dreams/utils/data.py` ~L101, L157 | `SpectrumPreprocessor` remembers the m/z values from **before** the random shift augmentation (`last_unshifted_mz`) | DreaMS sometimes adds a random 0 to 50 Da to ALL m/z values. Rarity must be looked up with the real m/z, not the shifted one |
-| `dreams/utils/data.py` ~L1032, L1088 | `MaskedSpectraDataset` takes `rarity_table_pth`, `rarity_alpha`, `rarity_max_weight` and loads the count table | Config for the new strategy |
-| `dreams/utils/data.py` ~L1197 | The sampling rule: new `elif` branch for `'rarity'` | The actual change. The original `intens_p` and uniform branches behave as before (rewritten as if/elif/else for clarity) |
-| `dreams/training/train_argparse.py`, `train.py` | 3 new flags passed to the dataset | So the strategy can be switched on from the command line |
-| `dreams/training/build_rarity_table.py` (new) | Builds the bin-count table from a pre-training `.hdf5` | Table is built once and reused |
-| `tests/test_rarity_masking.py` (new) | Unit tests, numpy only | Fast checks of the three functions |
-| `tests/test_rarity_masking_integration.py` (new) | Runs the real `get_spec` on tiny fake spectra | Checks the hook inside DreaMS |
-| `experiments/rarity_masking_check/` (new) | Seconds-long script comparing what each strategy masks | A no-training sanity check |
+| `intens_p` | Relative peak intensity | Published DreaMS baseline |
+| `uniform` | Equal weight per eligible peak | Control for removing intensity weighting |
+| `rarity` | Relative intensity × rarity | Effect of adding frequency information to DreaMS |
+| `rarity_only` | Rarity | Effect of adding frequency information to uniform sampling |
+| `error_weighted` | Relative intensity × recent masked-peak error weight | Effect of adapting the sampler to model errors |
 
-## 4. How to use it (not run on real data yet)
+Rarity weights use counts of preprocessed, unshifted fragments in 1 Da bins from up to one million evenly spaced **training** rows. The default weight is proportional to `(count + 1)^(-0.5)`, normalized by the median weight among observed bins and capped at 10. Alpha zero recovers intensity sampling in the multiplicative arm and equal weights in the frequency-only arm.
+
+Error weighting uses intensity sampling through step 5,000 and records exact-bin misses in unshifted 1 Da bins. Weights refresh every 500 steps. The update discounts earlier counts by 0.9, shrinks each bin's miss rate toward the global rate using 50 prior observations, then divides the smoothed rate by the global rate and clips to [0.5, 2.0]. Error state is checkpointed. This implementation shares sampler state in one training process with zero data-loader workers.
+
+The 1% validation split is saved before counting bins. Retention-order partners stay within the split. Checkpoints are evaluated with deterministic uniform masks and no shift augmentation, so reported accuracy uses common inputs. Frozen embeddings are scored against Morgan Tanimoto on the same saved MassSpecGym spectrum pairs.
+
+## Where to find the changes
+
+| Area | Files and entry points | Reason |
+|---|---|---|
+| Rarity weights and frequency bands | [`dreams/utils/rarity_masking.py`](dreams/utils/rarity_masking.py), `counts_to_weights`, `rarity_sampling_probs`, `FrequencyBandMetrics` | Apply frequency weights and show where reconstruction changes across training-count ranges |
+| Data and masks | [`dreams/utils/data.py`](dreams/utils/data.py), `SpectrumPreprocessor`, `MaskedSpectraDataset` | Preserve unshifted m/z for bin lookup, apply the new samplers, and restrict retention pairs to the split |
+| Error statistics and checkpoint state | [`dreams/utils/error_masking.py`](dreams/utils/error_masking.py) and [`dreams/models/dreams/dreams.py`](dreams/models/dreams/dreams.py), `spec_ssl_step`, `training_step`, checkpoint hooks | Use prior prediction misses to update future masks and resume adaptive runs |
+| Fixed split and frequency table | [`cluster_continued/make_split.py`](cluster_continued/make_split.py) and [`dreams/training/build_rarity_table.py`](dreams/training/build_rarity_table.py) | Create reproducible train-only weights and a common validation partition |
+| Training and exact-bin evaluation | [`dreams/training/train_argparse.py`](dreams/training/train_argparse.py) and [`dreams/training/train.py`](dreams/training/train.py) | Expose experiment flags, initialize or resume checkpoints, record CSV metrics, and score common masks |
+| Compatibility fix | [`dreams/utils/spectra.py`](dreams/utils/spectra.py), `to_classes` | Return the class count when requested by the masked-m/z head |
+| Frozen embeddings and mass control | [`cluster_continued/benchmark_embeddings.py`](cluster_continued/benchmark_embeddings.py) | Fix the molecule pairs across models, compare embedding similarity, and test the closest precursor-mass quartile |
+| Cluster execution and provenance | [`cluster_continued/`](cluster_continued/) | Configure repeatable Slurm preparation, training, evaluation, and checkpoint snapshots |
+| Verification | [`tests/`](tests/) and [`experiments/rarity_masking_check/`](experiments/rarity_masking_check/) | Check sampling, shift handling, adaptive state, deterministic evaluation pairs, and score summaries |
+
+The sampling sites retain `RARITY MASKING CHANGE` comments from the initial implementation. Later experiment logic has `Method C` comments at the integration points.
+
+## Quick checks
 
 ```bash
-# 1. Count m/z bins once, from a subset of the pre-training data (1M spectra, evenly spaced blocks)
-python3 training/build_rarity_table.py --dataset_pth ../data/GeMS/GeMS_A/GeMS_A10.hdf5 \
-    --out_pth ../data/GeMS/GeMS_A10_mz_bin_counts.npz --n_spectra 1000000
-
-# 2. Pre-train as in dreams/training/pre_train.sh, but replace "--mask_intens_strategy intens_p" with:
-#    --mask_intens_strategy rarity --rarity_table_pth ../data/GeMS/GeMS_A10_mz_bin_counts.npz \
-#    --rarity_alpha 0.5 --rarity_max_weight 10
-# Baseline = the unchanged pre_train.sh.  Uniform control = "--mask_intens_strategy uniform".
+python -m pytest -q tests/test_rarity_masking.py tests/test_error_masking.py tests/test_embedding_benchmark.py
+python -m pytest -q tests/test_rarity_masking_integration.py
 ```
 
-## 5. Tests and checks that were actually run
+The integration check imports the full DreaMS environment. For real runs, use the saved split with `--split_mask_pth`, build the table with the same split, and start from the [Slurm guide](cluster_continued/README.md). Verified 50k, 200k, and full continuation metrics are in the [experiment archive](experiments/adaptive_masking/README.md).
 
-```bash
-python -m pytest tests/test_rarity_masking.py -v                        # 8 passed, numpy only
-python -m pytest tests/test_rarity_masking_integration.py -v            # needs the dreams conda env
-python experiments/rarity_masking_check/check_masking.py                # a few seconds, synthetic spectra
-```
-The integration test checks: exact number of masked peaks, no padding or precursor masked, `alpha = 0` gives masks identical to
-the original sampler, the unshifted m/z is remembered under forced shift augmentation, and a rare-bin peak is masked more
-often even when augmentation shifts it. We confirmed the last test **fails** if the code is deliberately changed to use the
-shifted m/z (rate falls to chance, 0.32), so it does detect that bug.
+## Interpretation and references
 
-Honest limits: in the sandbox where this was developed the full DreaMS environment (torch, rdkit, ...) could not be installed,
-so the integration test and check script were run with those heavy packages replaced by stubs (numpy and h5py real).
-They should be re-run once in the real `dreams` conda environment. Spectra used so far are synthetic.
-No model was trained, so we do not know if this helps. See `experiments/rarity_masking_check/results_synthetic.md`.
+The rarity arms target unshifted m/z frequency, which differs from relative intensity. The table defines rarity within the retained top-60 peaks. A row holdout measures reconstruction on those held-out rows, while the frozen embedding benchmark measures alignment with molecular similarity on a released labeled fold. Training used one seed, and molecules recur across embedding pairs.
 
-## 6. Known caveats
-
-* **Information leak.** Which peaks get hidden now depends on the hidden peak's own m/z bin, so the pattern of masks can
-  tell the model something about the answer (masked peaks tend to be in rarer bins). The original sampler uses only the
-  visible intensity, so it has no such leak. `check_masking.py` reports this in bits. Using a softened `alpha` and a cap limits it.
-  This only affects pre-training, because no peaks are masked during downstream use.
-* **Rare is not always useful.** Very rare m/z values can be noise or contaminants.
-* **Table source.** DreaMS makes its train/val split at random while training, so there is no fixed training partition.
-  The table is counted from the pre-training file, which includes the small random validation part. Downstream test sets
-  (NIST20, MassSpecGym) are never used for counting.
-* **Top-60 only.** Rarity only changes which of the already kept 60 peaks are hidden. It cannot bring back dropped peaks.
-* **Base peak is never masked.** The original code excludes peaks with relative intensity of exactly 1 (`< 1`), which also
-  excludes the base peak. We kept that behavior unchanged so the baseline stays identical.
-* Masks are random each epoch in the published run (`--deterministic_mask` is not set).
-
-## 7. Where the idea comes from (and what we did NOT take from it)
-
-* Kosmopoulou et al., *Masked Diffusion Language Models with Frequency-Informed Training* (BabyLM 2025, arXiv:2509.05056).
-  Idea taken: make rarer tokens more likely to be masked, and soften the weights so very rare tokens do not dominate.
-  Differences: they rank tokens by frequency, rescale weights to match a target masking rate, and mask each token
-  independently (so the number masked varies). We use bin counts and keep DreaMS's fixed mask count. It is a text model,
-  so it does not show this works for mass spectra. Its own gains were small.
-* The published DreaMS paper (Bushuiev et al., Nature Biotechnology 2025) is the baseline: intensity-proportional masking of
-  30% of m/z values, focal loss with gamma 5, 60 peaks, shift augmentation. Its Extended Data Fig. 3d already compares
-  uniform sampling among peaks with intensity above 0.1, so uniform sampling is existing work.
-* *Mask and You Shall Receive* (Edman and Fraser, arXiv:2510.20475) motivates a different idea (masking what the model predicts
-  badly). **It is not implemented here.**
+- Bushuiev et al., [DreaMS](https://doi.org/10.1038/s41587-025-02663-3), describes the original sampler and downstream evaluation.
+- Kosmopoulou et al., [Frequency-Informed Training](https://arxiv.org/abs/2509.05056), motivates giving less frequent targets more weight.
+- Edman and Fraser, [Mask and You Shall Receive](https://arxiv.org/abs/2510.20475), motivates updating mask weights from prediction errors.

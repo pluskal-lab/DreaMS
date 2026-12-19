@@ -1,0 +1,350 @@
+{
+  "masked_peak_evaluations": {
+    "intens_p": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/intens_p/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch50k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch50k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 236938,
+          "n_peaks": 3193137,
+          "accuracy": 0.07420226567165768
+        },
+        "rare": {
+          "correct": 172,
+          "n_peaks": 23031,
+          "accuracy": 0.00746819504146585
+        },
+        "common": {
+          "correct": 236766,
+          "n_peaks": 3170106,
+          "accuracy": 0.07468709248208104
+        }
+      }
+    },
+    "uniform": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/uniform/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch50k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch50k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 233418,
+          "n_peaks": 3193137,
+          "accuracy": 0.07309990144488007
+        },
+        "rare": {
+          "correct": 80,
+          "n_peaks": 23031,
+          "accuracy": 0.0034735790890538837
+        },
+        "common": {
+          "correct": 233338,
+          "n_peaks": 3170106,
+          "accuracy": 0.07360574062823136
+        }
+      }
+    },
+    "rarity": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/rarity/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch50k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch50k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 213768,
+          "n_peaks": 3193137,
+          "accuracy": 0.06694607841755615
+        },
+        "rare": {
+          "correct": 510,
+          "n_peaks": 23031,
+          "accuracy": 0.02214406669271851
+        },
+        "common": {
+          "correct": 213258,
+          "n_peaks": 3170106,
+          "accuracy": 0.0672715675753429
+        }
+      }
+    },
+    "rarity_only": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/rarity_only/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch50k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch50k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 181393,
+          "n_peaks": 3193137,
+          "accuracy": 0.05680714607610009
+        },
+        "rare": {
+          "correct": 607,
+          "n_peaks": 23031,
+          "accuracy": 0.026355781338196344
+        },
+        "common": {
+          "correct": 180786,
+          "n_peaks": 3170106,
+          "accuracy": 0.057028376969098196
+        }
+      }
+    },
+    "error_weighted": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/error_weighted/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch50k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch50k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 236185,
+          "n_peaks": 3193137,
+          "accuracy": 0.07396644741519076
+        },
+        "rare": {
+          "correct": 187,
+          "n_peaks": 23031,
+          "accuracy": 0.008119491120663454
+        },
+        "common": {
+          "correct": 235998,
+          "n_peaks": 3170106,
+          "accuracy": 0.07444482928961997
+        }
+      }
+    }
+  },
+  "frozen_embedding_evaluations": {
+    "existing_arms": {
+      "benchmark_sha256": "a79fed2377dd79700af149afe43ff9bd4c876abab8d6f4cf80247743eebb3e4c",
+      "protocol": {
+        "dataset": "$DREAMS_RUN_ROOT/inputs/MassSpecGym_MurckoHist_split.hdf5",
+        "fold_column": "fold",
+        "fold": "val",
+        "adduct": "[M+H]+",
+        "seed": 3402,
+        "fingerprint_bits": 4096,
+        "fingerprint_radius": 2,
+        "rdkit_version": "2023.09.6",
+        "candidate_molecules": 3000,
+        "spectra_used": 2432,
+        "pairs": 5000,
+        "tanimoto_bin_width": 0.025,
+        "tanimoto_bin_counts": [
+          144,
+          144,
+          143,
+          143,
+          143,
+          144,
+          143,
+          143,
+          144,
+          143,
+          143,
+          144,
+          144,
+          143,
+          143,
+          143,
+          143,
+          143,
+          143,
+          143,
+          143,
+          144,
+          143,
+          143,
+          143,
+          143,
+          144,
+          144,
+          143,
+          134,
+          143,
+          71,
+          89,
+          90,
+          95,
+          56,
+          27,
+          18,
+          26,
+          95
+        ]
+      },
+      "pair_bootstrap_resamples": 1000,
+      "metrics": {
+        "intens_p": {
+          "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/intens_p/last.ckpt",
+          "global_step": 50000,
+          "cosine_vs_tanimoto": {
+            "pearson_r": 0.653219795032325,
+            "pair_bootstrap_95pct": [
+              0.6373858209519849,
+              0.6693648829277242
+            ]
+          },
+          "inverse_euclidean_vs_tanimoto": {
+            "pearson_r": 0.4486540210402681,
+            "pair_bootstrap_95pct": [
+              0.4002206387998605,
+              0.5082948759312236
+            ]
+          },
+          "zero_distance_pairs": 0
+        },
+        "rarity": {
+          "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/rarity/last.ckpt",
+          "global_step": 50000,
+          "cosine_vs_tanimoto": {
+            "pearson_r": 0.6632131336298065,
+            "pair_bootstrap_95pct": [
+              0.6478343279174515,
+              0.6794169850766705
+            ]
+          },
+          "inverse_euclidean_vs_tanimoto": {
+            "pearson_r": 0.4635547834982864,
+            "pair_bootstrap_95pct": [
+              0.4258953424695217,
+              0.5028919796838538
+            ]
+          },
+          "zero_distance_pairs": 0
+        },
+        "rarity_only": {
+          "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/rarity_only/last.ckpt",
+          "global_step": 50000,
+          "cosine_vs_tanimoto": {
+            "pearson_r": 0.5409391423385681,
+            "pair_bootstrap_95pct": [
+              0.5189261240772457,
+              0.5614870373595507
+            ]
+          },
+          "inverse_euclidean_vs_tanimoto": {
+            "pearson_r": 0.36460079280522945,
+            "pair_bootstrap_95pct": [
+              0.33308022541781435,
+              0.40377750569472703
+            ]
+          },
+          "zero_distance_pairs": 0
+        },
+        "error_weighted": {
+          "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/error_weighted/last.ckpt",
+          "global_step": 50000,
+          "cosine_vs_tanimoto": {
+            "pearson_r": 0.6006237697381454,
+            "pair_bootstrap_95pct": [
+              0.5840616756476268,
+              0.6186148305762578
+            ]
+          },
+          "inverse_euclidean_vs_tanimoto": {
+            "pearson_r": 0.40824997077118924,
+            "pair_bootstrap_95pct": [
+              0.3631893882222719,
+              0.4593254302172921
+            ]
+          },
+          "zero_distance_pairs": 0
+        }
+      }
+    },
+    "uniform_control": {
+      "benchmark_sha256": "a79fed2377dd79700af149afe43ff9bd4c876abab8d6f4cf80247743eebb3e4c",
+      "protocol": {
+        "dataset": "$DREAMS_RUN_ROOT/inputs/MassSpecGym_MurckoHist_split.hdf5",
+        "fold_column": "fold",
+        "fold": "val",
+        "adduct": "[M+H]+",
+        "seed": 3402,
+        "fingerprint_bits": 4096,
+        "fingerprint_radius": 2,
+        "rdkit_version": "2023.09.6",
+        "candidate_molecules": 3000,
+        "spectra_used": 2432,
+        "pairs": 5000,
+        "tanimoto_bin_width": 0.025,
+        "tanimoto_bin_counts": [
+          144,
+          144,
+          143,
+          143,
+          143,
+          144,
+          143,
+          143,
+          144,
+          143,
+          143,
+          144,
+          144,
+          143,
+          143,
+          143,
+          143,
+          143,
+          143,
+          143,
+          143,
+          144,
+          143,
+          143,
+          143,
+          143,
+          144,
+          144,
+          143,
+          134,
+          143,
+          71,
+          89,
+          90,
+          95,
+          56,
+          27,
+          18,
+          26,
+          95
+        ]
+      },
+      "pair_bootstrap_resamples": 1000,
+      "metrics": {
+        "uniform": {
+          "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k/runs/uniform/last.ckpt",
+          "global_step": 50000,
+          "cosine_vs_tanimoto": {
+            "pearson_r": 0.551135877937539,
+            "pair_bootstrap_95pct": [
+              0.5312087451865622,
+              0.5711032786532921
+            ]
+          },
+          "inverse_euclidean_vs_tanimoto": {
+            "pearson_r": 0.40202768171615066,
+            "pair_bootstrap_95pct": [
+              0.36342298650955024,
+              0.4471883204168235
+            ]
+          },
+          "zero_distance_pairs": 0
+        }
+      }
+    }
+  }
+}

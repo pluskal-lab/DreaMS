@@ -80,10 +80,39 @@ def rarity_sampling_probs(intensities, unshifted_mz, weights, bin_size=1.0):
 
     Keeping the intensity factor means that when alpha = 0 (all weights = 1) we get exactly the original
     DreaMS intensity-proportional sampler, so rarity is the only thing that changes.
+    Pass intensities=None to sample with the bin weights alone (uniform at alpha = 0).
     """
     bins = mz_to_bin(unshifted_mz, bin_size, len(weights))
-    p = np.asarray(intensities) * weights[bins]
+    p = weights[bins]
+    if intensities is not None:
+        p = np.asarray(intensities) * p
     return p / p.sum()
+
+
+class FrequencyBandMetrics:
+    """Accumulate peak-level accuracy by training-bin count."""
+
+    def __init__(self, rare_cutoff):
+        # Keep unseen bins separate and split the logarithmic bands at the original rare cutoff.
+        self.lower = np.unique([0, 1, 100, 1000, 10_000, 100_000, int(np.floor(rare_cutoff)) + 1])
+        self.total = np.zeros(len(self.lower), dtype=np.int64)
+        self.correct = np.zeros(len(self.lower), dtype=np.int64)
+
+    def add(self, counts, correct):
+        bands = np.searchsorted(self.lower, counts, side='right') - 1
+        self.total += np.bincount(bands, minlength=len(self.lower))
+        self.correct += np.bincount(bands[correct], minlength=len(self.lower))
+
+    def results(self):
+        upper = [int(value) - 1 for value in self.lower[1:]] + [None]
+        return [
+            {
+                'min_training_count': int(lower), 'max_training_count': highest,
+                'correct': int(correct), 'n_peaks': int(total),
+                'accuracy': float(correct / total) if total else None,
+            }
+            for lower, highest, correct, total in zip(self.lower, upper, self.correct, self.total)
+        ]
 
 
 # ---------------------------------------------------------------------------------------------------

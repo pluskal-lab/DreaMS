@@ -15,6 +15,7 @@ import dreams.utils.data as du
 import dreams.utils.rarity_masking as rm
 from dreams.definitions import SPECTRUM, PRECURSOR_MZ
 from dreams.utils.dformats import DataFormatA
+from dreams.utils.error_masking import ErrorMasking
 
 N_SPECTRA, N_PEAKS = 40, 40          # 40 spectra with 40 real peaks each (padded to 128 like GeMS)
 FRAC = 0.3
@@ -44,12 +45,13 @@ def files(tmp_path_factory):
     return d
 
 
-def make_ds(files, strategy, alpha=0.5, shift_p=0.0, deterministic=False):
+def make_ds(files, strategy, alpha=0.5, shift_p=0.0, deterministic=False, error_masking=None):
     pre = du.SpectrumPreprocessor(dformat=DataFormatA(), n_highest_peaks=60, mz_shift_aug_p=shift_p, mz_shift_aug_max=50)
     return du.MaskedSpectraDataset(
         in_pth=files / 'fake.hdf5', dformat=DataFormatA(), ssl_objective='mask_mz_hot', spec_preproc=pre,
         mask_peaks=True, mask_intens_strategy=strategy, frac_masks=FRAC, deterministic_mask=deterministic,
-        rarity_table_pth=files / 'counts.npz', rarity_alpha=alpha, rarity_max_weight=10.0)
+        rarity_table_pth=files / 'counts.npz', rarity_alpha=alpha, rarity_max_weight=10.0,
+        error_masking=error_masking)
 
 
 def test_eligibility_and_exact_mask_count(files):
@@ -84,7 +86,32 @@ def test_unshifted_mz_is_remembered(files):
     assert np.isclose(unshifted[N_PEAKS], 520.5, atol=1e-3)       # ... and we kept the real m/z of the rare peak
 
 
-def test_rare_peak_masked_more_even_with_shift(files):
+def test_error_masking_uses_intensity_during_warmup_and_unshifted_bins(files):
+    state = ErrorMasking(max_mz=1000, warmup_steps=1)
+    baseline = make_ds(files, 'intens_p', shift_p=1.0)
+    adaptive = make_ds(files, 'error_weighted', shift_p=1.0, error_masking=state)
+    for i in range(N_SPECTRA):
+        random.seed(i); np.random.seed(i)
+        reference = baseline.get_spec(i)
+        random.seed(i); np.random.seed(i)
+        actual = adaptive.get_spec(i)
+        np.testing.assert_array_equal(actual['mask'], reference['mask'])
+        assert actual['error_mz_bin'][N_PEAKS] == 520
+        assert actual['spec_real'][N_PEAKS, 0] > 520.5
+
+    # Give the 520 Da bin a high observed error rate. The dataset already holds this state object.
+    state.observe(np.repeat([100, 520], [200, 200]), np.repeat([False, True], [200, 200]))
+    state.finish_step(1)
+    hits = {'intens_p': 0, 'error_weighted': 0}
+    for ds in (baseline, adaptive):
+        for i in range(400):
+            random.seed(i); np.random.seed(i)
+            hits[ds.mask_intens_strategy] += ds.get_spec(i % N_SPECTRA)['mask'][N_PEAKS]
+    assert hits['error_weighted'] > hits['intens_p']
+
+
+@pytest.mark.parametrize('strategy', ['rarity', 'rarity_only'])
+def test_rare_peak_masked_more_even_with_shift(files, strategy):
     """The last real peak (m/z 520.5, bin 520) is rare. With rarity masking it should be masked far more often than
     chance, EVEN THOUGH augmentation shifts its m/z by up to 50 Da (so the lookup must use the unshifted value)."""
     def rate(strategy):
@@ -95,6 +122,6 @@ def test_rare_peak_masked_more_even_with_shift(files):
                 item = ds.get_spec(i)
                 hits += item['mask'][N_PEAKS]                    # row 0 = precursor, so real peak 39 is row 40
         return hits / (N_SPECTRA * 10)
-    base, rare = rate('intens_p'), rate('rarity')
+    base, rare = rate('intens_p'), rate(strategy)
     assert base < 0.40                                            # about 12/39 = 0.31 by chance
     assert rare > 0.60                                            # weight 10 -> much higher

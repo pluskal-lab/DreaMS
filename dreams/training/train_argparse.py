@@ -17,6 +17,11 @@ def parse_args():
 
     # Data
     parser.add_argument('--dataset_pth', type=Path, required=True)
+    parser.add_argument('--split_mask_pth', type=Path, help='Boolean .npy split: True = validation.')
+    parser.add_argument('--eval_only', action='store_true', help='Evaluate checkpoint with fixed uniform masks.')
+    parser.add_argument('--eval_max_batches', type=int, default=100, help='Evaluation batches; 0 means all.')
+    parser.add_argument('--eval_frequency_bands', action='store_true',
+                        help='In eval-only mode, report accuracy in training-count frequency bands.')
     parser.add_argument('--dformat', type=str, required=True, choices=['A', 'B'])
     parser.add_argument('--batch_size', type=int, required=True)
     parser.add_argument('--no_val', action='store_true')
@@ -41,6 +46,7 @@ def parse_args():
     # Model (general)
     parser.add_argument('--model', type=str, default='DreaMS', choices=['DreaMS', 'VanillaBERT', 'DeepSets'])
     parser.add_argument('--pre_trained_pth', type=Path)
+    parser.add_argument('--resume_ckpt_pth', type=Path, help='Resume an interrupted run including optimizer state.')
     parser.add_argument('--unfreeze_backbone_at_epoch', default=0, help='Either integer or False to never unfreeze.')
     parser.add_argument('--head_depth', type=int, default=1)
     parser.add_argument('--head_phi_depth', type=int, default=1, help='rho is an element-wise Deep Sets network.')
@@ -59,12 +65,14 @@ def parse_args():
     parser.add_argument('--mask_prec', action='store_true')
     parser.add_argument('--mask_peaks', action='store_true')
     parser.add_argument('--mask_intens_strategy', type=str, default='intens_cutoff',
-                        help="'intens_p' (original DreaMS), 'intens_cutoff', 'uniform', or 'rarity' (our change).")
-    # >>> RARITY MASKING CHANGE (our code): these three are only used with --mask_intens_strategy rarity
+                        help="'intens_p', 'intens_cutoff', 'uniform', 'rarity', 'rarity_only', or 'error_weighted'.")
+    parser.add_argument('--error_mask_warmup_steps', type=int, default=5000)
+    parser.add_argument('--error_mask_refresh_steps', type=int, default=500)
+    # >>> RARITY MASKING CHANGE (our code)
     parser.add_argument('--rarity_table_pth', type=Path, default=None,
                         help='.npz of m/z bin counts made by dreams/training/build_rarity_table.py')
     parser.add_argument('--rarity_alpha', type=float, default=0.5,
-                        help='Strength of rarity weighting: 0 = off (same as intens_p), 1 = inverse frequency.')
+                        help='Strength of rarity weighting: 0 = all bin weights equal, 1 = inverse frequency.')
     parser.add_argument('--rarity_max_weight', type=float, default=10.0, help='Cap on the weight of a single m/z bin.')
     # <<< END RARITY MASKING CHANGE
     parser.add_argument('--ret_order_loss_w', type=float, default=0.0)
@@ -107,6 +115,7 @@ def parse_args():
     # Model (training, regularization)
     parser.add_argument('--lr', type=float, required=True)
     parser.add_argument('--max_epochs', type=int, default=3000)
+    parser.add_argument('--max_steps', type=int, default=-1)
     parser.add_argument('--train_precision', type=int, default=32)
     parser.add_argument('--dropout', type=float, default=0.0)
     parser.add_argument('--att_dropout', type=float, default=0.0)
@@ -128,6 +137,7 @@ def parse_args():
     parser.add_argument('--include_val_in_train', action='store_true')
     parser.add_argument('--overfit_batches', type=int, default=0)
     parser.add_argument('--save_top_k', type=int, default=1)
+    parser.add_argument('--checkpoint_every_n_steps', type=int, default=1000)
     parser.add_argument('--log_every_n_steps', type=int, default=10)
     parser.add_argument('--val_check_interval', type=float, default=1.)
     parser.add_argument('--log_figs', action='store_true')
@@ -137,6 +147,8 @@ def parse_args():
     parser.add_argument('--num_devices', type=int, default=1)
 
     args = parser.parse_args([] if '__file__' not in globals() else None)
+    if args.eval_frequency_bands and not args.eval_only:
+        parser.error('--eval_frequency_bands requires --eval_only.')
     return val_prep_args(args)
 
 

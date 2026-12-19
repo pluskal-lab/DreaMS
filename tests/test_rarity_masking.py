@@ -63,6 +63,31 @@ def test_alpha_zero_gives_original_intensity_proportional_probs():
     assert np.array_equal(rm.rarity_sampling_probs(intens, mzs, weights), original)   # exactly equal, not just close
 
 
+def test_rarity_only_uses_bin_weights_alone():
+    weights = np.array([1.0, 2.0, 8.0])
+    mzs = np.array([0.2, 2.5, 2.6])
+    assert np.allclose(rm.rarity_sampling_probs(None, mzs, weights), np.array([1, 8, 8]) / 17)
+
+
+def test_frequency_bands_partition_counts_and_correct_predictions():
+    bands = rm.FrequencyBandMetrics(2579.0)
+    assert all(row['accuracy'] is None for row in bands.results())
+    counts = np.array([0, 0, 99, 100, 2579, 2580, 9999, 10_000, 99_999, 100_000, 4])
+    correct = np.array([True, False, True, False, True, True, False, True, False, True, False])
+    for batch in (slice(None, 5), slice(5, None)):
+        bands.add(counts[batch], correct[batch])
+    rows = bands.results()
+    assert [
+        (row['min_training_count'], row['max_training_count'], row['n_peaks'], row['correct'])
+        for row in rows
+    ] == [
+        (0, 0, 2, 1), (1, 99, 2, 1), (100, 999, 1, 0), (1000, 2579, 1, 1),
+        (2580, 9999, 2, 1), (10_000, 99_999, 2, 1), (100_000, None, 1, 1),
+    ]
+    assert sum(row['correct'] for row in rows) == int(correct.sum())
+    assert sum(row['n_peaks'] for row in rows) == len(counts)
+
+
 def test_rare_peaks_are_masked_more_often():
     """Same intensity everywhere; one peak is in a rare bin. Over many draws it should be masked most often."""
     weights = np.ones(1001)

@@ -71,6 +71,10 @@ instance/
 # Sphinx documentation
 docs/_build/
 
+# Local cluster paths, job state, and operator notes
+/cluster_continued/RUN_HANDOFF.md
+/cluster_continued/submitted_jobs.txt
+
 # PyBuilder
 target/
 

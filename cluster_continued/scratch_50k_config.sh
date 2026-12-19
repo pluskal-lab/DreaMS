@@ -1,0 +1,21 @@
+# Tufts scratch experiment. Keep the shared settings identical across conditions.
+: "${DREAMS_RUN_ROOT:?Export DREAMS_RUN_ROOT to the absolute cluster project directory}"
+export DREAMS_RUN_ROOT
+REPO=$DREAMS_RUN_ROOT/DreaMS_adaptive50k
+DATASET=$DREAMS_RUN_ROOT/inputs/GeMS_A10.hdf5
+OUT=${DREAMS_SCRATCH_OUT:-$DREAMS_RUN_ROOT/experiment_scratch50k}
+REUSE_PREPARED_FROM=$DREAMS_RUN_ROOT/experiment_retry1
+CONDA_ENV=$DREAMS_RUN_ROOT/conda-eval-repair
+CONDA_MODULE=miniforge/25.3.0
+TRAIN_INIT=scratch
+GPUS=1
+BATCH_SIZE=16
+MAX_STEPS=50000
+CHECKPOINT_EVERY=5000
+LR=0.0001
+WARMUP_STEPS=5000
+SEED=3402
+WORKERS=0
+EVAL_BATCHES=0
+ERROR_MASK_WARMUP_STEPS=5000
+ERROR_MASK_REFRESH_STEPS=500
