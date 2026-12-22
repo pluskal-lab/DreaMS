@@ -1,0 +1,25 @@
+{
+  "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k_seed3403/runs/rarity/last.ckpt",
+  "split": "$DREAMS_RUN_ROOT/experiment_scratch50k_seed3403/split.npy",
+  "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch50k_seed3403/rarity_counts.npz",
+  "rare_bin_count_cutoff": 2579.0,
+  "uniform_masks": true,
+  "augmentation": false,
+  "metrics": {
+    "all": {
+      "correct": 196136,
+      "n_peaks": 3193137,
+      "accuracy": 0.06142423579069736
+    },
+    "rare": {
+      "correct": 574,
+      "n_peaks": 23031,
+      "accuracy": 0.024922929963961615
+    },
+    "common": {
+      "correct": 195562,
+      "n_peaks": 3170106,
+      "accuracy": 0.061689419849052365
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # DreaMS molecular-property fine-tuning plan
 
+This is the original plan. The implemented MassSpecGym comparison and its results are summarized in the [results archive](README.md#follow-ups-and-reproducibility); the runnable code is in `cluster_continued/finetune_properties.py`.
+
 ## Question and comparison
 
 Does intensity × rarity improve prediction of molecular properties from MS/MS spectra after supervised fine-tuning? Train the same regression head and unfreeze the same encoder layers for these three starting checkpoints:

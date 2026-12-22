@@ -112,7 +112,7 @@ sbatch --export=ALL --account=YOUR_ACCOUNT --partition=YOUR_GPU_PARTITION \
 
 The script evaluates the starting checkpoint and both primary final checkpoints, plus the uniform checkpoint if it exists, with identical deterministic **uniform** masks, no shift augmentation, and the same held-out rows. Each `runs/eval_<name>/evaluation.json` contains overall, rare-bin and common-bin masked-peak exact-bin accuracy and peak counts. Rare means a training-table bin count at or below the median over observed bins; bins not observed in training are rare. `EVAL_BATCHES=100` evaluates the same first 100 held-out batches, not necessarily a representative sample; use 0 to evaluate all when time permits. These are peak-level accuracies, not independent sample sizes or confidence intervals. Deterministic masks use the upstream code's precursor-mass-based seed; different spectra can share seeds. With one training seed, report results as preliminary, and state the evaluation split and provenance limitations.
 
-This does **not** implement a molecular-similarity or property-prediction benchmark. Use the group's existing independently held-out evaluation pipeline for the starting checkpoint and both primary checkpoints if time allows; otherwise explicitly report it as future work. Do not describe the masked-peak result as evidence that downstream embeddings improved.
+This evaluation measures masked-peak reconstruction only. The separate frozen embedding benchmark is described below; property regression uses `property_regression.slurm`. Masked-peak accuracy alone does not establish downstream performance.
 
 ## Optional follow-ups
 

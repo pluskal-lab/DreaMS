@@ -34,11 +34,8 @@ Use the five-arm 50k comparison as the primary study. The 200k pair tests whethe
 | Frozen precursor-mass control | [`submit_mass_control.sh`](../../cluster_continued/submit_mass_control.sh) |
 | Full 200k evaluation grouped by frequency band | [`submit_frequency_bands.sh`](../../cluster_continued/submit_frequency_bands.sh) |
 
-## Work in progress and decisions to preserve
+## Later work and outstanding verification
 
-1. **Precursor-mass control.** Submission was reported and the result is pending review. Reuse the original pair manifest, score the two 200k checkpoints and mass-gap baseline on all pairs and the 1,250 closest pairs, then report the subset size and its mass-gap range.
-2. **Frequency bands.** The two 200k scoring jobs are prepared. Verify each band's denominator matches across arms, sum the bands back to the complete 200k evaluation, and keep empty or low-support bands visible in the results. The original cutoff still divides the rare and common groups.
-3. **Supervised property regression.** Follow the [fine-tuning plan](fine_tuning_plan.md). Compare both 200k checkpoints and the published SSL checkpoint on the same supervised split. Reproduce the 11-property task and distinguish a MassSpecGym adaptation from the original paper's MoNA/NIST20 benchmark. Preflight the HDF5 loader, train-only scaling, and held-out scoring.
-4. **Repeatability.** If compute and the deadline permit, repeat original intensity and intensity × rarity at 50k using one new shared seed. Reuse the fixed split, masking evaluation, and embedding pair manifest. Preserve seed 3402 as the initial comparison.
+The precursor-mass control, frequency-band evaluation and property regression completed; their archived metrics and limitations are linked in the [results](README.md#follow-ups-and-reproducibility). The [property plan](fine_tuning_plan.md) records the original design; the implemented task uses MassSpecGym rather than the paper's original benchmark.
 
-For the course report, keep the verified results independent of in-flight jobs. Include the exact branch or commit used for the code link. Archive later results with the job IDs, checkpoint steps, and denominators that establish the comparison.
+Both seed-3403 arms trained, and the embedding and rarity reconstruction results are archived. At the last local handoff, the matching intensity reconstruction retry had not been verified. Check the cluster job and matched denominators before interpreting the two-arm reconstruction repeat. The [reproduction guide](../../REPRODUCIBILITY.md) lists the artifacts and environment records still needed for an exact reproduction.

@@ -66,7 +66,7 @@ Intensity × rarity had the highest observed embedding agreement with molecular 
 
 ### Interpretation and limitations
 
-The clearest result is a rare-versus-common reconstruction trade-off. The comparison with uniform isolates the contribution of frequency weights among samplers without intensity weighting. Intensity × rarity gave a smaller rare-bin gain than frequency only and performed better on both embedding measures. The small embedding lead over original intensity is descriptive. We trained one seed, and the pair-bootstrap intervals summarize resampling of a single benchmark where molecules recur across pairs. The GeMS holdout is a row split, and molecular or spectral overlap between GeMS-A10 and MassSpecGym remains unverified. These experiments measured reconstruction and frozen embedding similarity. Property fine-tuning and performance after a full epoch remain open.
+The clearest result is a rare-versus-common reconstruction trade-off. The comparison with uniform isolates the contribution of frequency weights among samplers without intensity weighting. Intensity × rarity gave a smaller rare-bin gain than frequency only and performed better on both embedding measures. The small embedding lead over original intensity is descriptive. The primary comparison used one seed, and the pair-bootstrap intervals summarize resampling of a single benchmark where molecules recur across pairs. The GeMS holdout is a row split, and molecular or spectral overlap between GeMS-A10 and MassSpecGym remains unverified. Performance after a full epoch remains open.
 
 ## Matched extension to 200,000 steps
 
@@ -95,16 +95,13 @@ The earlier two-arm experiment continued training for 1,000 steps from the autho
 
 Compared with continued original intensity, continuing with rarity weighting recovered 470 additional rare peaks (+2.041 percentage points) and reduced overall accuracy by 0.273 points. The rare-bin gain over the published starting checkpoint was 1.633 points, alongside a 0.375-point drop overall. The preliminary first-100-batch evaluation had suggested a small overall gain over continued intensity. The full split showed an overall loss. The full evaluation is the basis for the report comparison. The published model previously trained on GeMS-A10, so this row split measures holdout from the continuation stage. [Exact continuation outputs](results_continuation_full.json)
 
-## Reproducibility and next experiment
+## Follow-ups and reproducibility
 
 - The [machine-readable results](results_50k.json) preserve the metrics and protocol from all five masked-peak reports and both embedding reports. Archive paths use the project-root variable. The latter include exact intervals, benchmark protocol, bin counts, and the common manifest hash.
 - The [research handoff](HANDOFF.md) records the experiment stages, wall times, and checkpoint locations. The [training configuration](../../cluster_continued/scratch_50k_config.sh), [worker](../../cluster_continued/run_worker.sh), and [embedding evaluator](../../cluster_continued/benchmark_embeddings.py) provide implementation details. Tufts scratch holds the checkpoints, split, rarity table, and pair manifest.
 - The five matched 50k runs are the primary comparison. The complete 1,000-step continuation evaluation is a secondary result with a different initialization and training budget.
-- The completed 200k comparison is a two-arm follow-up to the primary five-arm 50k table. The [200k launcher](../../cluster_continued/submit_scratch_200k.sh) and [handoff](../../cluster_continued/RUN_HANDOFF.md) record its configuration, job IDs, and runtimes.
-- The precursor-mass control has been submitted. It compares negative absolute precursor m/z
-  gap and both 200k frozen encoders on the closest quarter of the shared pair set. Results
-  are pending review. The frequency-band reconstruction evaluator is prepared locally to report
-  matched denominators and accuracy across seven training-count bands at 200k.
-- The [property fine-tuning plan](fine_tuning_plan.md) follows the paper's 11-property task with
-  a common supervised split and a published-SSL reference. A matched second 50k seed for
-  original intensity and intensity × rarity is the final optional training experiment.
+- The completed 200k comparison is a two-arm follow-up to the primary five-arm 50k table. The [200k launcher](../../cluster_continued/submit_scratch_200k.sh) records the configuration.
+- The [precursor-mass control](results_200k_precursor_mass_control.json) scores both 200k models and a mass-only baseline on all pairs and the closest 1,250 pairs. The cosine ranking reverses on that subset. [Frequency-band outputs](results_200k_frequency_bands_intens_p.json) for original intensity and [rarity](results_200k_frequency_bands_rarity.json) have matched denominators and sum to the original totals.
+- The MassSpecGym 11-property comparison used 25,000 updates and 45,185 held-out spectra. Mean normalized MAE was 0.068249 for [original intensity](results_properties_intens_p.json), 0.068467 for [rarity](results_properties_rarity.json), and 0.068193 for the [published SSL reference](results_properties_published.json). This is a single-seed comparison on an adaptation of the original paper's task, not the paper's original benchmark.
+- A second 50k seed trained both main arms. Its [embedding output](results_50k_seed3403_embeddings.json) and [rarity reconstruction output](results_50k_seed3403_rarity.json) are archived. The matching intensity reconstruction retry was not verified at the last handoff, so that reconstruction comparison remains incomplete.
+- The [reproduction guide](../../REPRODUCIBILITY.md) lists the setup, inputs, workflow and artifacts not included in Git.

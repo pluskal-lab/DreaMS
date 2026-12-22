@@ -1385,7 +1385,7 @@ class LabeledSpectraDataset(Dataset):
             self.prop_calc = mu.MolPropertyCalculator()
 
     def __len__(self):
-        return len(self.spectra)
+        return len(self.msdata)
 
     def __getitem__(self, i):
         spectrum = self.msdata.get_spectra(i)

@@ -1,0 +1,76 @@
+{
+  "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/intens_p/last.ckpt",
+  "split": "$DREAMS_RUN_ROOT/experiment_scratch200k/split.npy",
+  "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch200k/rarity_counts.npz",
+  "rare_bin_count_cutoff": 2579.0,
+  "uniform_masks": true,
+  "augmentation": false,
+  "metrics": {
+    "all": {
+      "correct": 356378,
+      "n_peaks": 3193137,
+      "accuracy": 0.11160748818481638
+    },
+    "rare": {
+      "correct": 576,
+      "n_peaks": 23031,
+      "accuracy": 0.025009769441187966
+    },
+    "common": {
+      "correct": 355802,
+      "n_peaks": 3170106,
+      "accuracy": 0.11223662552608651
+    }
+  },
+  "frequency_bands": [
+    {
+      "min_training_count": 0,
+      "max_training_count": 0,
+      "correct": 0,
+      "n_peaks": 0,
+      "accuracy": null
+    },
+    {
+      "min_training_count": 1,
+      "max_training_count": 99,
+      "correct": 7,
+      "n_peaks": 172,
+      "accuracy": 0.040697674418604654
+    },
+    {
+      "min_training_count": 100,
+      "max_training_count": 999,
+      "correct": 158,
+      "n_peaks": 6769,
+      "accuracy": 0.023341704830846507
+    },
+    {
+      "min_training_count": 1000,
+      "max_training_count": 2579,
+      "correct": 411,
+      "n_peaks": 16090,
+      "accuracy": 0.025543816034804226
+    },
+    {
+      "min_training_count": 2580,
+      "max_training_count": 9999,
+      "correct": 2158,
+      "n_peaks": 49630,
+      "accuracy": 0.043481765061454763
+    },
+    {
+      "min_training_count": 10000,
+      "max_training_count": 99999,
+      "correct": 33696,
+      "n_peaks": 583868,
+      "accuracy": 0.05771167455657786
+    },
+    {
+      "min_training_count": 100000,
+      "max_training_count": null,
+      "correct": 319948,
+      "n_peaks": 2536608,
+      "accuracy": 0.12613222066633867
+    }
+  ]
+}

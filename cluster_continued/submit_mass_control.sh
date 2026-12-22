@@ -27,7 +27,11 @@ if [[ -e "$OUT/embeddings_precursor_mass_control.json" ]]; then
   exit 1
 fi
 
-job=$(sbatch --parsable --export=ALL --partition=gpu --gpus=1 --ntasks=1 \
+submit_options=(--parsable --export=ALL)
+if [[ -n ${DREAMS_EVAL_AFTER_OK:-} ]]; then
+  submit_options+=(--dependency="afterok:$DREAMS_EVAL_AFTER_OK")
+fi
+job=$(sbatch "${submit_options[@]}" --partition=gpu --gpus=1 --ntasks=1 \
   --cpus-per-task=4 --mem=32G --constraint=a100 --time=01:00:00 \
   --job-name=dreams-mass-control --output="$OUT/logs/precursor-control-%j.out" \
   cluster_continued/embeddings.slurm score precursor_mass_control --precursor-mass-control intens_p rarity)

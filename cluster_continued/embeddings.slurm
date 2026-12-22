@@ -7,7 +7,7 @@ set -euo pipefail
 source "$CONFIG"
 if [[ -n ${CONDA_MODULE:-} ]]; then module load "$CONDA_MODULE"; fi
 eval "$(conda shell.bash hook)"
-conda activate "$CONDA_ENV"
+conda activate "${DREAMS_CONDA_ENV:-$CONDA_ENV}"
 cd "$REPO"
 export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
 

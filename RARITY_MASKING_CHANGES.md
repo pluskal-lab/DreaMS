@@ -33,10 +33,12 @@ The 1% validation split is saved before counting bins. Retention-order partners 
 | Training and exact-bin evaluation | [`dreams/training/train_argparse.py`](dreams/training/train_argparse.py) and [`dreams/training/train.py`](dreams/training/train.py) | Expose experiment flags, initialize or resume checkpoints, record CSV metrics, and score common masks |
 | Compatibility fix | [`dreams/utils/spectra.py`](dreams/utils/spectra.py), `to_classes` | Return the class count when requested by the masked-m/z head |
 | Frozen embeddings and mass control | [`cluster_continued/benchmark_embeddings.py`](cluster_continued/benchmark_embeddings.py) | Fix the molecule pairs across models, compare embedding similarity, and test the closest precursor-mass quartile |
+| Property regression | [`cluster_continued/finetune_properties.py`](cluster_continued/finetune_properties.py), [`cluster_continued/property_regression.slurm`](cluster_continued/property_regression.slurm), `LabeledSpectraDataset.__len__` in `dreams/utils/data.py` | Prepare a shared property task, fine-tune and score models, and fix the dataset length |
+| Second seed | [`cluster_continued/submit_scratch_50k_seed_3403.sh`](cluster_continued/submit_scratch_50k_seed_3403.sh), [`cluster_continued/recover_scratch_50k_seed_3403_evals.sh`](cluster_continued/recover_scratch_50k_seed_3403_evals.sh) | Repeat the two main arms and recover failed evaluation jobs |
 | Cluster execution and provenance | [`cluster_continued/`](cluster_continued/) | Configure repeatable Slurm preparation, training, evaluation, and checkpoint snapshots |
 | Verification | [`tests/`](tests/) and [`experiments/rarity_masking_check/`](experiments/rarity_masking_check/) | Check sampling, shift handling, adaptive state, deterministic evaluation pairs, and score summaries |
 
-The sampling sites retain `RARITY MASKING CHANGE` comments from the initial implementation. Later experiment logic has `Method C` comments at the integration points.
+The sampling sites retain `RARITY MASKING CHANGE` comments from the initial implementation. Later experiment logic has `Method C` comments at the integration points. For every committed line changed from upstream, see the [full GitHub comparison](https://github.com/silver250/DreaMS-rarity-masking/compare/dbec3a0...rarity-masking). Added project files are new in their entirety.
 
 ## Quick checks
 
