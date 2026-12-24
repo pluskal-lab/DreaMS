@@ -1,5 +1,6 @@
 import logging
 import sys
+import warnings
 import pickle
 import json
 import os
@@ -587,6 +588,18 @@ def extract_ce(path):
         elem.clear()
     return out
 
+POLARITY_CODES = {'positive': 1, 'negative': 0}
+
+
+def _polarity_to_int(polarity) -> int:
+    """Encode a pyopenms polarity as 1 (positive), 0 (negative) or -1 (unknown)."""
+    if polarity == pyms.IonSource.Polarity.POSITIVE:
+        return 1
+    if polarity == pyms.IonSource.Polarity.NEGATIVE:
+        return 0
+    return -1
+
+
 def read_mzml(
     pth: Union[Path, str],
     output_path: Optional[Union[Path, str]] = None,
@@ -598,6 +611,7 @@ def read_mzml(
     only_format: Optional[str] = None,
     log_path: Optional[Union[Path, str]] = None,
     logger=None,
+    polarity: Optional[str] = None,
 ):
     """
     Read MS2 spectra from an .mzML or .mzXML file into a DataFrame, and optionally
@@ -625,9 +639,14 @@ def read_mzml(
             automatically from output_path or pth if not given.
         logger: Optional pre-configured logger. If provided, used as-is and log_path
             is ignored. If None and store_extra=True, a logger is created automatically.
+        polarity: If set to 'positive' or 'negative', keep only MSn spectra acquired in
+            that polarity. The returned ``polarity`` column is always encoded as
+            1 (positive), 0 (negative) or -1 (unknown).
     """
     if isinstance(pth, str):
         pth = Path(pth)
+    if polarity is not None and polarity not in POLARITY_CODES:
+        raise ValueError(f'polarity must be None, "positive" or "negative", got {polarity!r}.')
 
     # Set up logger for store_extra mode
     if logger is None and store_extra:
@@ -703,6 +722,10 @@ def read_mzml(
 
         if mslevel == 1:
             continue
+
+        scan_polarity = _polarity_to_int(spec.getInstrumentSettings().getPolarity())
+        if polarity is not None and scan_polarity != POLARITY_CODES[polarity]:
+            continue
         
         if store_extra and mslevel - 1 in prev_spectra:
             
@@ -757,17 +780,8 @@ def read_mzml(
         else:
             prec_target_mz = prec.getMZ()
 
-        polarity = spec.getInstrumentSettings().getPolarity()
         window_lo = prec.getIsolationWindowLowerOffset()
         window_uo = prec.getIsolationWindowUpperOffset()
-
-        if store_extra:
-            if polarity == pyms.IonSource.Polarity.POSITIVE:
-                polarity = 1
-            elif polarity == pyms.IonSource.Polarity.NEGATIVE:
-                polarity = 0
-            else:
-                polarity = -1
 
         row = {
             FILE_NAME: pth.name,
@@ -780,7 +794,7 @@ def read_mzml(
             RT: spec.getRT(),
             CHARGE: prec.getCharge(),
             'ms_level': mslevel,
-            'polarity': polarity
+            'polarity': scan_polarity
         }
 
         if store_extra:
@@ -827,6 +841,14 @@ def read_mzml(
         logger.info(msg) if logger else print(msg)
 
     df = pd.DataFrame(df)
+
+    if polarity is None and len(df) > 0:
+        n_pos, n_neg = int((df['polarity'] == 1).sum()), int((df['polarity'] == 0).sum())
+        if n_pos and n_neg:
+            msg = (f'{pth.name} contains both positive ({n_pos}) and negative ({n_neg}) MSn spectra. '
+                   'DreaMS embeddings do not encode polarity, so similarity search or clustering can match '
+                   'spectra across polarities. Use polarity="positive" or polarity="negative" to load one of them.')
+            logger.warning(msg) if logger else warnings.warn(msg)
 
     if store_extra:
         if len(df) > 0 and tbxic_stdev is not None:
