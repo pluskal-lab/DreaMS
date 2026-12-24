@@ -339,6 +339,7 @@ class MSData:
         verbose_parser: bool = False,
         store_extra: bool = False,
         log_path: Optional[Union[Path, str]] = None,
+        polarity: Optional[str] = None,
         **kwargs
     ):
         pth = Path(pth)
@@ -346,7 +347,8 @@ class MSData:
         if store_extra:
             log_path = log_path or str(output_pth.with_suffix('.log'))
             logger = io.setup_logger(log_path, log_name=pth.stem)
-        df = io.read_mzml(pth, output_path=output_pth, scan_range=scan_range, verbose=verbose_parser, store_extra=store_extra, logger=logger)
+        df = io.read_mzml(pth, output_path=output_pth, scan_range=scan_range, verbose=verbose_parser, store_extra=store_extra, logger=logger,
+                          polarity=polarity)
 
         hdf5_pth = output_pth
         if output_pth is None:
