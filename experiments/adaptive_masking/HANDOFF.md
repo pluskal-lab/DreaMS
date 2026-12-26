@@ -4,7 +4,7 @@
 
 - Read the [change map](../../RARITY_MASKING_CHANGES.md) for the code, rationale, and tests.
 - Use the [methods and results](README.md) and the adjacent JSON archives for report numbers.
-- Use the [Slurm guide](../../cluster_continued/README.md) and [HPC working agreement](../../cluster_continued/HPC_AGENT_HANDOFF.md) for deployment and operation.
+- Use the [Slurm guide](../../cluster_continued/README.md) for deployment and operation.
 
 This branch is based on upstream DreaMS commit `dbec3a0`. The initial rarity implementation is commit `4f149f6`. The published code uses a configurable project root. Each experiment's cluster `provenance/` directory captures the effective config, source archive, Python and package versions, and input hashes used by that run.
 

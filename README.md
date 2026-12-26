@@ -1,6 +1,6 @@
 # Adaptive Masking for DreaMS
 
-**CS166 course project · Aditya Gupta · Method C**
+**CS166 course project · Aditya Gupta**
 
 This repository contains my work on adaptive masking for [DreaMS](https://github.com/pluskal-lab/DreaMS), a model that learns representations of tandem mass spectra. It is based on the original DreaMS code at commit `dbec3a0`. The broader group project explored changes to DreaMS and compared them with its original approach; this fork focuses on my masking experiments.
 
