@@ -1,6 +1,6 @@
 # Adaptive masking experiments on Slurm
 
-For the user's HPC working agreement and handoff procedures, see [HPC_AGENT_HANDOFF.md](HPC_AGENT_HANDOFF.md). Confirm the actual access method, account, host, storage and input paths before carrying out cluster-specific commands.
+Confirm the actual access method, account, host, storage and input paths before carrying out cluster-specific commands.
 
 The Tufts runs completed the five-arm 50k experiment, the two-arm 200k extension, and the two-arm 1k warm-start comparison. See the [results archive](../experiments/adaptive_masking/README.md) and [research handoff](../experiments/adaptive_masking/HANDOFF.md). Smoke-test a new cluster environment with its actual inputs before submitting a long run.
 
