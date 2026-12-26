@@ -36,6 +36,7 @@ from pathlib import Path
 from scipy.sparse import csr_matrix
 from scipy.spatial.distance import cosine as cos_dist
 import dreams.utils.spectra as su
+import dreams.utils.rarity_masking as rm  # RARITY MASKING CHANGE (our code)
 import dreams.utils.mols as mu
 import dreams.utils.io as io
 import dreams.utils.misc as utils
@@ -97,6 +98,10 @@ class SpectrumPreprocessor:
         self.mz_shift_aug_p = mz_shift_aug_p
         self.mz_shift_aug_max = mz_shift_aug_max
 
+        # >>> RARITY MASKING CHANGE (our code): m/z values of the last spectrum BEFORE the random shift augmentation.
+        self.last_unshifted_mz = None
+        # <<< END RARITY MASKING CHANGE
+
         if self.n_highest_peaks is None:
             self.n_highest_peaks = self.dformat.max_peaks_n
 
@@ -148,6 +153,11 @@ class SpectrumPreprocessor:
         # Prepend precursor peak
         if prec_mz is not None:
             spec = su.prepend_precursor_peak(spec, prec_mz, self.prec_intens, high=True)
+
+        # >>> RARITY MASKING CHANGE (our code): remember the real (unshifted) m/z values, because the augmentation
+        # below may add a random constant to all m/z values and rarity must be looked up with the real ones.
+        self.last_unshifted_mz = spec[:, 0].copy()
+        # <<< END RARITY MASKING CHANGE
 
         # Augment all m/z values by adding to them a constant random value
         if augment and self.mz_shift_aug_p > 0:
@@ -1018,7 +1028,8 @@ class MaskedSpectraDataset(Dataset):
                  mask_peaks=True, mask_intens_strategy='intens_p', frac_masks=0.2, min_n_masks=2, mask_val=-1.,
                  min_mask_intens=0.1, mask_prec=False, n_samples=None, logger=None, deterministic_mask=True,
                  ret_order_pairs=False, return_charge=False, acc_est_weight=False, lsh_weight=False,
-                 bert801010_masking=False):
+                 bert801010_masking=False,
+                 rarity_table_pth=None, rarity_alpha=0.5, rarity_max_weight=10.0, error_masking=None):
         """
         Initialize the MaskedSpectraDataset.
 
@@ -1028,7 +1039,11 @@ class MaskedSpectraDataset(Dataset):
             ssl_objective (str): The self-supervised learning objective.
             spec_preproc (SpectrumPreprocessor): The spectrum preprocessor.
             mask_peaks (bool): Whether to mask peaks.
-            mask_intens_strategy (str): The strategy for masking intensities.
+            mask_intens_strategy (str): How peaks are chosen for masking. 'intens_p': probability proportional to
+                intensity (original DreaMS). 'intens_cutoff': uniform among peaks with intensity >= min_mask_intens.
+                'uniform' (or any other string): uniform among all eligible peaks.
+                'rarity': intensity times the m/z bin's rarity weight. 'rarity_only': the bin weight alone.
+                'error_weighted': intensity times the m/z bin's recent error weight.
             frac_masks (float): The fraction of peaks to mask.
             min_n_masks (int): The minimum number of peaks to mask.
             mask_val (float): The value to use for masked peaks.
@@ -1042,6 +1057,11 @@ class MaskedSpectraDataset(Dataset):
             acc_est_weight (bool): Whether to use accuracy estimation weighting.
             lsh_weight (bool): Whether to use LSH weighting.
             bert801010_masking (bool): Whether to use BERT-style 80-10-10 masking.
+            rarity_table_pth (Path): .npz file with m/z bin counts made by training/build_rarity_table.py.
+                Used by 'rarity' and 'rarity_only'.
+            rarity_alpha (float): Strength of rarity weighting (0 = off, 1 = inverse frequency). See rarity_masking.py.
+            rarity_max_weight (float): Cap on the rarity weight of a bin. See rarity_masking.py.
+            error_masking (ErrorMasking): Shared training state for 'error_weighted' masking.
         """
         assert ssl_objective in {'mask_peak', 'mask_mz', 'mask_intensity', 'mask_mz_hot', 'mask_peak_hot', 'shuffling'}
         assert mask_peaks or mask_prec
@@ -1066,6 +1086,17 @@ class MaskedSpectraDataset(Dataset):
         self.acc_est_weight = acc_est_weight
         self.lsh_weight = lsh_weight
         self.bert801010_masking = bert801010_masking
+        self.error_masking = error_masking
+        if mask_intens_strategy == 'error_weighted' and (error_masking is None or spec_preproc.normalize_mzs):
+            raise ValueError('Error-weighted masking requires training state and m/z in Da.')
+
+        # >>> RARITY MASKING CHANGE (our code): load the m/z bin counts and turn them into per-bin weights
+        if mask_intens_strategy in ('rarity', 'rarity_only'):
+            assert rarity_table_pth is not None, f"{mask_intens_strategy} needs rarity_table_pth."
+            assert not spec_preproc.normalize_mzs, 'Rarity masking expects m/z values in Da (normalize_mzs=False).'
+            counts, self.rarity_bin_size = rm.load_counts(rarity_table_pth)
+            self.rarity_weights = rm.counts_to_weights(counts, alpha=rarity_alpha, max_weight=rarity_max_weight)
+        # <<< END RARITY MASKING CHANGE
 
         # Load dataset features
         features = [SPECTRUM, PRECURSOR_MZ]
@@ -1142,6 +1173,8 @@ class MaskedSpectraDataset(Dataset):
         spectrum = self.data[SPECTRUM][i]
         prec_mz = self.data[PRECURSOR_MZ][i]
         spectrum = self.spec_preproc(spectrum, prec_mz=prec_mz, augment=True, high_form=False)
+        if self.error_masking is not None:
+            error_bins = self.error_masking.bin_indices(self.spec_preproc.last_unshifted_mz)
 
         # Make masking deterministic within spectrum
         if self.deterministic_mask:
@@ -1165,8 +1198,25 @@ class MaskedSpectraDataset(Dataset):
             n_masks = max(self.min_n_masks, round(n_peaks * self.frac_masks))
             if n_peaks > n_masks:
                 idx = np.where(mask)[0]
-                # Sample masking peaks proportionally to their intensities
-                sampling_p = spectrum[idx, 1] / spectrum[idx, 1].sum() if self.mask_intens_strategy == 'intens_p' else None
+                # Method C starts the error-weighted arm with the original sampler during warmup.
+                if self.mask_intens_strategy == 'error_weighted' and self.error_masking.last_refresh_step:
+                    weights = spectrum[idx, 1] * self.error_masking.weights[error_bins[idx]]
+                    sampling_p = weights / weights.sum()
+                elif self.mask_intens_strategy in ('intens_p', 'error_weighted'):
+                    # Original DreaMS: sample masking peaks proportionally to their intensities
+                    sampling_p = spectrum[idx, 1] / spectrum[idx, 1].sum()
+                # >>> RARITY MASKING CHANGE (our code): select with the bin weight, optionally times intensity.
+                # `spectrum` may have been m/z-shifted by augmentation, so we look the bin up with the UNSHIFTED m/z.
+                elif self.mask_intens_strategy in ('rarity', 'rarity_only'):
+                    sampling_p = rm.rarity_sampling_probs(
+                        intensities=spectrum[idx, 1] if self.mask_intens_strategy == 'rarity' else None,
+                        unshifted_mz=self.spec_preproc.last_unshifted_mz[idx],
+                        weights=self.rarity_weights, bin_size=self.rarity_bin_size
+                    )
+                # <<< END RARITY MASKING CHANGE
+                else:
+                    # Original DreaMS: uniform sampling ('intens_cutoff' already removed weak peaks from `mask` above)
+                    sampling_p = None
 
                 mask_i = np.random.choice(idx, size=n_masks, p=sampling_p, replace=False)
 
@@ -1231,6 +1281,8 @@ class MaskedSpectraDataset(Dataset):
             'spec_mask': spectrum_mask,
             'mask': mask,
         }
+        if self.error_masking is not None:
+            item['error_mz_bin'] = error_bins
 
         if self.return_charge:
             item[CHARGE] = self.data[CHARGE][i] / self.dformat.max_charge
@@ -1253,6 +1305,9 @@ class MaskedSpectraDataset(Dataset):
 
             # Sample 2nd spectrum from the same file
             same_file_idx = self.name_idx[self.data[NAME][i]]
+            # Keep retention-order partners within the same train/validation split.
+            if hasattr(self, 'split_mask'):
+                same_file_idx = same_file_idx[self.split_mask[same_file_idx] == self.split_mask[i]]
             if self.deterministic_mask:
                 np.random.seed(round(spec1['spec_real'][0, 0]))
             i2 = np.random.choice(same_file_idx)
@@ -1330,7 +1385,7 @@ class LabeledSpectraDataset(Dataset):
             self.prop_calc = mu.MolPropertyCalculator()
 
     def __len__(self):
-        return len(self.spectra)
+        return len(self.msdata)
 
     def __getitem__(self, i):
         spectrum = self.msdata.get_spectra(i)

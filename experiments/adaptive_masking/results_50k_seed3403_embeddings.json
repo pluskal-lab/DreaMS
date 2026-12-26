@@ -1,0 +1,100 @@
+{
+  "benchmark_sha256": "a79fed2377dd79700af149afe43ff9bd4c876abab8d6f4cf80247743eebb3e4c",
+  "protocol": {
+    "dataset": "$DREAMS_RUN_ROOT/inputs/MassSpecGym_MurckoHist_split.hdf5",
+    "fold_column": "fold",
+    "fold": "val",
+    "adduct": "[M+H]+",
+    "seed": 3402,
+    "fingerprint_bits": 4096,
+    "fingerprint_radius": 2,
+    "rdkit_version": "2023.09.6",
+    "candidate_molecules": 3000,
+    "spectra_used": 2432,
+    "pairs": 5000,
+    "tanimoto_bin_width": 0.025,
+    "tanimoto_bin_counts": [
+      144,
+      144,
+      143,
+      143,
+      143,
+      144,
+      143,
+      143,
+      144,
+      143,
+      143,
+      144,
+      144,
+      143,
+      143,
+      143,
+      143,
+      143,
+      143,
+      143,
+      143,
+      144,
+      143,
+      143,
+      143,
+      143,
+      144,
+      144,
+      143,
+      134,
+      143,
+      71,
+      89,
+      90,
+      95,
+      56,
+      27,
+      18,
+      26,
+      95
+    ]
+  },
+  "pair_bootstrap_resamples": 1000,
+  "metrics": {
+    "intens_p": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k_seed3403/runs/intens_p/last.ckpt",
+      "global_step": 50000,
+      "cosine_vs_tanimoto": {
+        "pearson_r": 0.6362095848158148,
+        "pair_bootstrap_95pct": [
+          0.6202427217479409,
+          0.6525125725897376
+        ]
+      },
+      "inverse_euclidean_vs_tanimoto": {
+        "pearson_r": 0.43627753351770426,
+        "pair_bootstrap_95pct": [
+          0.39755221712305927,
+          0.4815588616973747
+        ]
+      },
+      "zero_distance_pairs": 0
+    },
+    "rarity": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch50k_seed3403/runs/rarity/last.ckpt",
+      "global_step": 50000,
+      "cosine_vs_tanimoto": {
+        "pearson_r": 0.639531817692938,
+        "pair_bootstrap_95pct": [
+          0.6233818157872543,
+          0.6564396508241696
+        ]
+      },
+      "inverse_euclidean_vs_tanimoto": {
+        "pearson_r": 0.43339154298156535,
+        "pair_bootstrap_95pct": [
+          0.39814011280010053,
+          0.47737846502375775
+        ]
+      },
+      "zero_distance_pairs": 0
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "provenance": {
+    "initial_checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/rarity/last.ckpt",
+    "initial_checkpoint_step": 200000,
+    "initial_checkpoint_sha256": "29303084fa89ec01a7df57703cdcce4e13afa3fa5c4087757f838e72e0ef7147",
+    "architecture_checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/intens_p/last.ckpt",
+    "architecture_checkpoint_sha256": "732e63977c712223276ebde337901e567c02bd557d144d658b41b5fbab78564f",
+    "manifest": "$DREAMS_RUN_ROOT/experiment_properties_rinhzN/manifest.npz",
+    "manifest_sha256": "527aef1895c67189b995acdbe507cbc5fd398126246d8a48597168700c044f94",
+    "protocol": {
+      "source": "$DREAMS_RUN_ROOT/inputs/MassSpecGym_MurckoHist_split.hdf5",
+      "source_sha256": "ccda2c4114d9b21413977df03376ca0fc097956a7fa304b861a3154a2b81e64f",
+      "rdkit_version": "2023.09.6",
+      "peak_count_excluding_precursor": 100,
+      "original_fold_rows": {
+        "train": 185919,
+        "val": 45185
+      },
+      "excluded_unassigned_rows": 0,
+      "excluded_ineligible_rows": {
+        "train": 0,
+        "val": 0
+      },
+      "excluded_train_rows_sharing_holdout_connectivity": 0,
+      "train_rows": 185919,
+      "holdout_rows": 45185,
+      "train_connectivity_groups": 23217,
+      "holdout_connectivity_groups": 5706,
+      "property_names": [
+        "AtomicLogP",
+        "NumHAcceptors",
+        "NumHDonors",
+        "PolarSurfaceArea",
+        "NumRotatableBonds",
+        "NumAromaticRings",
+        "NumAliphaticRings",
+        "FractionCSP3",
+        "QED",
+        "SyntheticAccessibility",
+        "BertzComplexity"
+      ],
+      "min": [
+        -13.054800000000025,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.012413658700093057,
+        1.03156277326892,
+        8.0
+      ],
+      "max": [
+        17.853899999999975,
+        30.0,
+        18.0,
+        476.4599999999999,
+        50.0,
+        8.0,
+        22.0,
+        1.0,
+        0.9479267502380158,
+        7.985741638335748,
+        3282.6498322329144
+      ]
+    },
+    "seed": 3407,
+    "batch_size": 16,
+    "learning_rate": 3e-05,
+    "updates": 25000,
+    "selection": "fixed final step",
+    "elapsed_training_seconds": 874.0485354249831,
+    "final_training_batch_loss": 0.0013078131014481187,
+    "torch_version": "2.2.1+cu121"
+  },
+  "holdout": {
+    "n_spectra": 45185,
+    "mae": {
+      "AtomicLogP": 1.1859769244373255,
+      "NumHAcceptors": 1.2200406048329409,
+      "NumHDonors": 1.0840773955550111,
+      "PolarSurfaceArea": 22.154487561320572,
+      "NumRotatableBonds": 2.006329649108336,
+      "NumAromaticRings": 0.7708794557856645,
+      "NumAliphaticRings": 0.8732560444813681,
+      "FractionCSP3": 0.12897448051859606,
+      "QED": 0.11270851100513458,
+      "SyntheticAccessibility": 0.6780999746341803,
+      "BertzComplexity": 144.84461407418596
+    },
+    "mean_normalized_mae": 0.06846699904773931,
+    "bertz_relative_error": [
+      {
+        "minimum_true_bertz": 0,
+        "n_spectra": 45185,
+        "mean_relative_error": 0.20755315709922817
+      },
+      {
+        "minimum_true_bertz": 250,
+        "n_spectra": 44999,
+        "mean_relative_error": 0.20720688373430532
+      },
+      {
+        "minimum_true_bertz": 500,
+        "n_spectra": 37011,
+        "mean_relative_error": 0.1864176905748275
+      },
+      {
+        "minimum_true_bertz": 750,
+        "n_spectra": 18944,
+        "mean_relative_error": 0.1509579564872975
+      },
+      {
+        "minimum_true_bertz": 1000,
+        "n_spectra": 8473,
+        "mean_relative_error": 0.14358090946351945
+      },
+      {
+        "minimum_true_bertz": 1250,
+        "n_spectra": 3543,
+        "mean_relative_error": 0.14935184227666135
+      },
+      {
+        "minimum_true_bertz": 1500,
+        "n_spectra": 1763,
+        "mean_relative_error": 0.13495102818166813
+      },
+      {
+        "minimum_true_bertz": 1750,
+        "n_spectra": 1472,
+        "mean_relative_error": 0.12653313640745156
+      },
+      {
+        "minimum_true_bertz": 2000,
+        "n_spectra": 1257,
+        "mean_relative_error": 0.13197015766575465
+      }
+    ]
+  }
+}

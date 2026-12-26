@@ -1,0 +1,157 @@
+{
+  "benchmark_sha256": "a79fed2377dd79700af149afe43ff9bd4c876abab8d6f4cf80247743eebb3e4c",
+  "protocol": {
+    "dataset": "$DREAMS_RUN_ROOT/inputs/MassSpecGym_MurckoHist_split.hdf5",
+    "fold_column": "fold",
+    "fold": "val",
+    "adduct": "[M+H]+",
+    "seed": 3402,
+    "fingerprint_bits": 4096,
+    "fingerprint_radius": 2,
+    "rdkit_version": "2023.09.6",
+    "candidate_molecules": 3000,
+    "spectra_used": 2432,
+    "pairs": 5000,
+    "tanimoto_bin_width": 0.025,
+    "tanimoto_bin_counts": [
+      144,
+      144,
+      143,
+      143,
+      143,
+      144,
+      143,
+      143,
+      144,
+      143,
+      143,
+      144,
+      144,
+      143,
+      143,
+      143,
+      143,
+      143,
+      143,
+      143,
+      143,
+      144,
+      143,
+      143,
+      143,
+      143,
+      144,
+      144,
+      143,
+      134,
+      143,
+      71,
+      89,
+      90,
+      95,
+      56,
+      27,
+      18,
+      26,
+      95
+    ]
+  },
+  "pair_bootstrap_resamples": 1000,
+  "metrics": {
+    "intens_p": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/intens_p/last.ckpt",
+      "global_step": 200000,
+      "cosine_vs_tanimoto": {
+        "pearson_r": 0.6398275999431411,
+        "pair_bootstrap_95pct": [
+          0.6251732163059428,
+          0.6561513157909596
+        ]
+      },
+      "inverse_euclidean_vs_tanimoto": {
+        "pearson_r": 0.4339538761853707,
+        "pair_bootstrap_95pct": [
+          0.38917104272622455,
+          0.4813534918136642
+        ]
+      },
+      "zero_distance_pairs": 0,
+      "closest_precursor_quartile": {
+        "cosine_vs_tanimoto": {
+          "pearson_r": 0.5964679509175748,
+          "pair_bootstrap_95pct": [
+            0.5574620649652771,
+            0.6295086058279118
+          ]
+        },
+        "inverse_euclidean_vs_tanimoto": {
+          "pearson_r": 0.36476487149642534,
+          "pair_bootstrap_95pct": [
+            0.31988683990022687,
+            0.4313969030190131
+          ]
+        }
+      }
+    },
+    "rarity": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/rarity/last.ckpt",
+      "global_step": 200000,
+      "cosine_vs_tanimoto": {
+        "pearson_r": 0.6731047712057188,
+        "pair_bootstrap_95pct": [
+          0.6574365707201281,
+          0.688486478825039
+        ]
+      },
+      "inverse_euclidean_vs_tanimoto": {
+        "pearson_r": 0.5103573383245094,
+        "pair_bootstrap_95pct": [
+          0.4795119069702558,
+          0.5420424228630475
+        ]
+      },
+      "zero_distance_pairs": 0,
+      "closest_precursor_quartile": {
+        "cosine_vs_tanimoto": {
+          "pearson_r": 0.5557698393531366,
+          "pair_bootstrap_95pct": [
+            0.5158216187932896,
+            0.5916612648161416
+          ]
+        },
+        "inverse_euclidean_vs_tanimoto": {
+          "pearson_r": 0.40241822892694984,
+          "pair_bootstrap_95pct": [
+            0.3599189032146411,
+            0.44830190703025785
+          ]
+        }
+      }
+    }
+  },
+  "precursor_mass_control": {
+    "selection": "closest quarter by absolute precursor m/z gap, ties in manifest order",
+    "reference_similarity": "negative absolute precursor m/z gap",
+    "all_pairs": 5000,
+    "closest_pairs": 1250,
+    "closest_spectra": 1293,
+    "closest_median_gap_da": 13.998000000000019,
+    "closest_max_gap_da": 23.90703000000002,
+    "mass_only_vs_tanimoto": {
+      "all_pairs": {
+        "pearson_r": 0.3026971282977692,
+        "pair_bootstrap_95pct": [
+          0.27990110601021206,
+          0.325062407623563
+        ]
+      },
+      "closest_quartile": {
+        "pearson_r": 0.011756412834084514,
+        "pair_bootstrap_95pct": [
+          -0.04344944657270958,
+          0.06649956526903784
+        ]
+      }
+    }
+  }
+}

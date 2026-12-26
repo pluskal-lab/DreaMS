@@ -48,7 +48,7 @@ setup(
         "fire==0.6.0",
         "huggingface_hub==0.33.5",
         "setuptools==81.0.0",
-        "msml @ git+https://github.com/roman-bushuiev/msml_legacy_architectures.git@main"
+        "msml @ git+https://github.com/roman-bushuiev/msml_legacy_architectures.git@d35b34b0caee38348098cda852bff30d8b25cd25"
     ],
     extras_require={
         "dev": [

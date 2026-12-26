@@ -1,0 +1,192 @@
+{
+  "scheduler": [
+    {
+      "job_name": "dreams-prepare-200k",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:01:26"
+    },
+    {
+      "job_name": "dreams-s200-intens_p",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "02:49:58"
+    },
+    {
+      "job_name": "dreams-e200-intens_p",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:08:16"
+    },
+    {
+      "job_name": "dreams-s200-rarity",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "02:51:41"
+    },
+    {
+      "job_name": "dreams-e200-rarity",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:08:11"
+    },
+    {
+      "job_name": "dreams-embed-200k",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:33"
+    }
+  ],
+  "masked_peak_evaluations": {
+    "intens_p": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/intens_p/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch200k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch200k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 356378,
+          "n_peaks": 3193137,
+          "accuracy": 0.11160748818481638
+        },
+        "rare": {
+          "correct": 576,
+          "n_peaks": 23031,
+          "accuracy": 0.025009769441187966
+        },
+        "common": {
+          "correct": 355802,
+          "n_peaks": 3170106,
+          "accuracy": 0.11223662552608651
+        }
+      }
+    },
+    "rarity": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/rarity/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_scratch200k/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_scratch200k/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 331107,
+          "n_peaks": 3193137,
+          "accuracy": 0.10369332728285695
+        },
+        "rare": {
+          "correct": 1234,
+          "n_peaks": 23031,
+          "accuracy": 0.05357995744865616
+        },
+        "common": {
+          "correct": 329873,
+          "n_peaks": 3170106,
+          "accuracy": 0.10405740375873866
+        }
+      }
+    }
+  },
+  "frozen_embedding_evaluation": {
+    "benchmark_sha256": "a79fed2377dd79700af149afe43ff9bd4c876abab8d6f4cf80247743eebb3e4c",
+    "protocol": {
+      "dataset": "$DREAMS_RUN_ROOT/inputs/MassSpecGym_MurckoHist_split.hdf5",
+      "fold_column": "fold",
+      "fold": "val",
+      "adduct": "[M+H]+",
+      "seed": 3402,
+      "fingerprint_bits": 4096,
+      "fingerprint_radius": 2,
+      "rdkit_version": "2023.09.6",
+      "candidate_molecules": 3000,
+      "spectra_used": 2432,
+      "pairs": 5000,
+      "tanimoto_bin_width": 0.025,
+      "tanimoto_bin_counts": [
+        144,
+        144,
+        143,
+        143,
+        143,
+        144,
+        143,
+        143,
+        144,
+        143,
+        143,
+        144,
+        144,
+        143,
+        143,
+        143,
+        143,
+        143,
+        143,
+        143,
+        143,
+        144,
+        143,
+        143,
+        143,
+        143,
+        144,
+        144,
+        143,
+        134,
+        143,
+        71,
+        89,
+        90,
+        95,
+        56,
+        27,
+        18,
+        26,
+        95
+      ]
+    },
+    "pair_bootstrap_resamples": 1000,
+    "metrics": {
+      "intens_p": {
+        "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/intens_p/last.ckpt",
+        "global_step": 200000,
+        "cosine_vs_tanimoto": {
+          "pearson_r": 0.6398275999431411,
+          "pair_bootstrap_95pct": [
+            0.6251732163059428,
+            0.6561513157909596
+          ]
+        },
+        "inverse_euclidean_vs_tanimoto": {
+          "pearson_r": 0.4339538761853707,
+          "pair_bootstrap_95pct": [
+            0.38917104272622455,
+            0.4813534918136642
+          ]
+        },
+        "zero_distance_pairs": 0
+      },
+      "rarity": {
+        "checkpoint": "$DREAMS_RUN_ROOT/experiment_scratch200k/runs/rarity/last.ckpt",
+        "global_step": 200000,
+        "cosine_vs_tanimoto": {
+          "pearson_r": 0.6731047712057188,
+          "pair_bootstrap_95pct": [
+            0.6574365707201281,
+            0.688486478825039
+          ]
+        },
+        "inverse_euclidean_vs_tanimoto": {
+          "pearson_r": 0.5103573383245094,
+          "pair_bootstrap_95pct": [
+            0.4795119069702558,
+            0.5420424228630475
+          ]
+        },
+        "zero_distance_pairs": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "scheduler": {
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed": "00:23:07"
+  },
+  "masked_peak_evaluations": {
+    "initial": {
+      "checkpoint": "$DREAMS_RUN_ROOT/inputs/ssl_model.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_retry1/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_retry1/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 554370,
+          "n_peaks": 3193137,
+          "accuracy": 0.17361297056781466
+        },
+        "rare": {
+          "correct": 2237,
+          "n_peaks": 23031,
+          "accuracy": 0.09712995527766922
+        },
+        "common": {
+          "correct": 552133,
+          "n_peaks": 3170106,
+          "accuracy": 0.17416862401446512
+        }
+      }
+    },
+    "intens_p": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_retry1/runs/intens_p/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_retry1/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_retry1/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 551107,
+          "n_peaks": 3193137,
+          "accuracy": 0.172591091456458
+        },
+        "rare": {
+          "correct": 2143,
+          "n_peaks": 23031,
+          "accuracy": 0.09304849984803092
+        },
+        "common": {
+          "correct": 548964,
+          "n_peaks": 3170106,
+          "accuracy": 0.17316897289869804
+        }
+      }
+    },
+    "rarity": {
+      "checkpoint": "$DREAMS_RUN_ROOT/experiment_retry1/runs/rarity/last.ckpt",
+      "split": "$DREAMS_RUN_ROOT/experiment_retry1/split.npy",
+      "rarity_table": "$DREAMS_RUN_ROOT/experiment_retry1/rarity_counts.npz",
+      "rare_bin_count_cutoff": 2579,
+      "uniform_masks": true,
+      "augmentation": false,
+      "metrics": {
+        "all": {
+          "correct": 542390,
+          "n_peaks": 3193137,
+          "accuracy": 0.16986117413690674
+        },
+        "rare": {
+          "correct": 2613,
+          "n_peaks": 23031,
+          "accuracy": 0.11345577699622249
+        },
+        "common": {
+          "correct": 539777,
+          "n_peaks": 3170106,
+          "accuracy": 0.1702709625482555
+        }
+      }
+    }
+  }
+}

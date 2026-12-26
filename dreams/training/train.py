@@ -4,7 +4,7 @@ import pandas as pd
 import pytorch_lightning as pl
 import wandb
 import time
-from pytorch_lightning.loggers import WandbLogger
+from pytorch_lightning.loggers import WandbLogger, CSVLogger
 from pytorch_lightning import seed_everything
 from pytorch_lightning.callbacks import LearningRateMonitor
 from pathlib import Path
@@ -21,6 +21,7 @@ from dreams.models.heads.heads import *
 from dreams.models.baselines.deep_sets import *
 from dreams.training.train_argparse import parse_args
 from dreams.utils.data import ContrastiveSpectraDataset
+from dreams.utils.error_masking import ErrorMasking
 import torch
 torch.set_printoptions(profile='full')
 torch.set_float32_matmul_precision('high')
@@ -42,25 +43,43 @@ def main(args):
     spec_preproc = du.SpectrumPreprocessor(
         dformat=args.dformat, prec_intens=args.prec_intens, n_highest_peaks=args.max_peaks_n,
         spec_entropy_cleaning=args.spec_entropy_cleaning, precision=args.train_precision,
-        mz_shift_aug_p=args.mz_shift_aug_p, mz_shift_aug_max=args.mz_shift_aug_max
+        mz_shift_aug_p=0.0 if args.eval_only else args.mz_shift_aug_p, mz_shift_aug_max=args.mz_shift_aug_max
     )
+
+    # Method C shares error weights with the dataset in one training process.
+    error_masking = None
+    if args.mask_intens_strategy == 'error_weighted' and not args.eval_only:
+        if (args.model != 'DreaMS' or args.train_regime != 'pre-training'
+                or args.train_objective != 'mask_mz_hot' or not args.split_mask_pth):
+            raise ValueError('Error-weighted masking requires DreaMS masked-m/z pretraining with a fixed split.')
+        if args.num_devices != 1 or args.num_workers_data != 0:
+            raise ValueError('Error-weighted masking shares live weights with the dataset. Use one device and zero workers.')
+        error_masking = ErrorMasking(args.dformat.max_mz, args.error_mask_warmup_steps, args.error_mask_refresh_steps)
 
     # Define datasets
     if args.train_regime == 'pre-training':
         dataset = du.MaskedSpectraDataset(
             in_pth=args.dataset_pth, spec_preproc=spec_preproc, n_samples=args.n_samples, dformat=args.dformat,
-            logger=logger, ssl_objective=args.train_objective, deterministic_mask=args.deterministic_mask,
+            logger=logger, ssl_objective=args.train_objective, deterministic_mask=args.deterministic_mask or args.eval_only,
             frac_masks=args.frac_masks, mask_prec=args.mask_prec, mask_peaks=args.mask_peaks,
-            mask_intens_strategy=args.mask_intens_strategy, ret_order_pairs=args.ret_order_loss_w != 0,
+            mask_intens_strategy='uniform' if args.eval_only else args.mask_intens_strategy,
+            ret_order_pairs=args.ret_order_loss_w != 0 and not args.eval_only,
             acc_est_weight=args.acc_est_weight, lsh_weight=args.lsh_weight, mask_val=args.mask_val,
-            bert801010_masking=args.bert801010_masking
+            bert801010_masking=args.bert801010_masking,
+            # RARITY MASKING CHANGE (our code)
+            rarity_table_pth=args.rarity_table_pth, rarity_alpha=args.rarity_alpha,
+            rarity_max_weight=args.rarity_max_weight, error_masking=error_masking
         )
 
         # with h5py.File(args.dataset_pth, 'r') as f:
         #     split_col = f['val'][:] if 'val' in f.keys() else None
-        split_col = None
+        # Method C uses the same saved row split for the frequency table, training, and evaluation.
+        split_col = np.load(args.split_mask_pth, allow_pickle=False) if args.split_mask_pth else None
+        if split_col is not None and (split_col.dtype != np.bool_ or split_col.shape != (len(dataset),)):
+            raise ValueError('Split must be a boolean array with one entry per dataset row.')
 
         if split_col is not None:
+            dataset.split_mask = split_col
             # NOTE: max_var_features is not implemented for SplittedDataModule
             data_module = du.SplittedDataModule(
                 dataset, split_mask=split_col, batch_size=args.batch_size, num_workers=args.num_workers_data,
@@ -155,10 +174,14 @@ def main(args):
 
         # Define model
         if args.model == 'DreaMS':
-            if not args.pre_trained_pth:
-            #     model = DreaMS.load_from_checkpoint(args.pre_trained_pth, map_location=torch.device(device))
-            # else:
+            if args.train_regime == 'pre-training' or not args.pre_trained_pth:
                 model = DreaMS(args, spec_preproc)
+                model.error_masking = error_masking
+                if args.train_regime == 'pre-training' and args.pre_trained_pth and not args.resume_ckpt_pth:
+                    # Only load trusted checkpoints. Strict loading catches architecture mismatches.
+                    checkpoint = torch.load(args.pre_trained_pth, map_location='cpu', weights_only=False)
+                    model.load_state_dict(checkpoint['state_dict'], strict=True)
+                    logger.info(f'Initialized model weights from {args.pre_trained_pth}; optimizer starts fresh.')
 
         # elif args.model == 'VanillaBERT':
         #     if args.pre_trained_pth:
@@ -199,6 +222,51 @@ def main(args):
                 model = DeepSetsPeakBinCls(lr=args.lr)
         else:
             NotImplementedError(f'Model {args.model} is not implemented')
+
+        # Method C scores all checkpoints on common uniform masks for a matched comparison.
+        if args.eval_only:
+            if not args.pre_trained_pth or not args.split_mask_pth or not args.rarity_table_pth:
+                raise ValueError('Evaluation requires a checkpoint, fixed split, and rarity table.')
+            from dreams.utils.rarity_masking import FrequencyBandMetrics, load_counts, mz_to_bin
+            import json
+            counts, bin_size = load_counts(args.rarity_table_pth)
+            seen_counts = counts[counts > 0]
+            if not len(seen_counts):
+                raise ValueError('Rarity table has no observed peaks.')
+            cutoff = float(np.median(seen_counts))
+            totals = {'all': [0, 0], 'rare': [0, 0], 'common': [0, 0]}
+            bands = FrequencyBandMetrics(cutoff) if args.eval_frequency_bands else None
+            model.to(device).eval()
+            with torch.no_grad():
+                for batch_idx, batch in enumerate(data_module.val_dataloader()):
+                    if args.eval_max_batches and batch_idx >= args.eval_max_batches:
+                        break
+                    masked = batch['spec_mask'].to(device)
+                    real = batch['spec_real'].to(device)
+                    mask = batch['mask'].to(device)
+                    _, _, pred, target = model.spec_ssl_step(masked, real, mask, charge=None)
+                    correct = (pred.argmax(-1) == target.argmax(-1)).cpu().numpy()
+                    mz = real[mask][:, 0].cpu().numpy()
+                    peak_counts = counts[mz_to_bin(mz, bin_size, len(counts))]
+                    rare = peak_counts <= cutoff
+                    if bands is not None:
+                        bands.add(peak_counts, correct)
+                    for key, selected in [('all', np.ones(len(correct), dtype=bool)),
+                                          ('rare', rare), ('common', ~rare)]:
+                        totals[key][0] += int(correct[selected].sum())
+                        totals[key][1] += int(selected.sum())
+            result = {'checkpoint': str(args.pre_trained_pth), 'split': str(args.split_mask_pth),
+                      'rarity_table': str(args.rarity_table_pth), 'rare_bin_count_cutoff': cutoff,
+                      'uniform_masks': True, 'augmentation': False, 'metrics': {}}
+            for key, (correct, total) in totals.items():
+                result['metrics'][key] = {'correct': correct, 'n_peaks': total,
+                                          'accuracy': correct / total if total else None}
+            if bands is not None:
+                result['frequency_bands'] = bands.results()
+            result_pth = run_dir / 'evaluation.json'
+            result_pth.write_text(json.dumps(result, indent=2) + '\n')
+            logger.info(f'Wrote {result_pth}')
+            return
 
         # Append fine-tuning heads
         if 'fine-tuning' in args.train_regime and args.model != 'DeepSets':
@@ -242,14 +310,14 @@ def main(args):
                 wandb_logger = WandbLogger(project=args.project_name, name=args.run_name, config=args, 
                     entity=args.wandb_entity_name)
         else:
-            wandb_logger = None
+            wandb_logger = CSVLogger(save_dir=str(run_dir), name='metrics')
 
         # Define trainer callbacks (TODO: understand the behavior of find_unused_parameters)
         callbacks = [
             LearningRateMonitor(logging_interval='step'),
             pl.callbacks.ModelCheckpoint(
                 monitor='Train loss', save_top_k=args.save_top_k, mode='min',
-                dirpath=run_dir, save_last=True, every_n_train_steps=1000
+                dirpath=run_dir, save_last=True, every_n_train_steps=args.checkpoint_every_n_steps
             )
         ]
 
@@ -280,7 +348,7 @@ def main(args):
             find_unused_parameters=False if args.train_regime == 'pre-training' else True
         ) if not cv else None
         trainer = pl.Trainer(
-            strategy=strategy, max_epochs=args.max_epochs, logger=wandb_logger if not args.no_wandb else None,
+            strategy=strategy, max_epochs=args.max_epochs, max_steps=args.max_steps, logger=wandb_logger,
             accelerator=device, devices=args.num_devices, log_every_n_steps=args.log_every_n_steps,
             precision=args.train_precision, overfit_batches=args.overfit_batches, callbacks=callbacks,
             num_sanity_val_steps=0, use_distributed_sampler=args.num_devices > 1,
@@ -297,13 +365,12 @@ def main(args):
             })
 
         # Compute validation metrics before the training
-        if args.train_regime == 'pre-training' and not args.no_val:
-            trainer.validate(model, data_module)
-
-        trainer.validate(model, dataloaders=[l for l in [data_module.val_dataloader()] if l is not None])
+        if not args.no_val and data_module.val_dataloader() is not None:
+            trainer.validate(model, dataloaders=data_module.val_dataloader())
 
         trainer.fit(model, train_dataloaders=data_module.train_dataloader(),
-                    val_dataloaders=[l for l in [data_module.val_dataloader()] if l is not None])
+                    val_dataloaders=[l for l in [data_module.val_dataloader()] if l is not None],
+                    ckpt_path=str(args.resume_ckpt_pth) if args.resume_ckpt_pth else None)
 
 
 if __name__ == '__main__':
